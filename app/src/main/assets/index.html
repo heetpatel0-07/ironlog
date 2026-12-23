@@ -1,46 +1,69 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-body{margin:0;background:#14161a;color:#eee;font:15px sans-serif;padding:14px 14px 130px}
-h2{margin:6px 0 14px}small{color:#99a}
-.c{background:#20242b;border-radius:14px;padding:12px;margin:10px 0}
-button,input,select{font:inherit;border:0;border-radius:10px;padding:10px;background:#2c313a;color:#eee}
-.p{background:#ff7a1a;color:#111;font-weight:bold}.w{width:100%;margin-top:8px}
-.r{display:flex;gap:8px;align-items:center;margin:6px 0}.r input{width:0;flex:1}.done{background:#1f4a32}
-nav,#rest{position:fixed;left:0;right:0;bottom:0;display:flex;background:#1b1e24;padding:8px;gap:8px}
-nav button{flex:1}#rest{bottom:58px;justify-content:center;align-items:center}
-#rest[hidden]{display:none}
-.bar{height:8px;background:#ff7a1a;border-radius:4px}
+body{margin:0;background:#fff;color:#15171a;font:15px sans-serif;padding:14px 14px 140px}
+small{color:#778}h3{margin:14px 0 6px}
+button,input,select,textarea{font:inherit;border:0;border-radius:10px;padding:10px;background:#f0f1f4;color:#15171a;box-sizing:border-box}
+.p{background:#e8620c;color:#fff}.w{width:100%;margin-top:8px}
+.c{border:1px solid #e4e5ea;border-radius:14px;padding:12px;margin:10px 0}
+.r{display:flex;gap:8px;align-items:center;margin:6px 0}.r>*{flex:1;min-width:0}.r>.n{flex:0 0 40px;text-align:center}
+.done{background:#d9f5d6}img.t{flex:0 0 48px;width:48px;height:48px;border-radius:50%;object-fit:cover}
+img.big{width:100%}a{color:#e8620c;font-weight:bold}
+nav,#rest{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:8px;background:#fff;border-top:1px solid #e4e5ea}
+nav>*,#rest>*{flex:1}#rest{bottom:58px}#rest[hidden]{display:none}
+svg{width:100%}
 </style>
 <div id="v"></div><div id="rest" hidden></div>
-<nav><button onclick="go('work')">Workout</button><button onclick="go('hist')">History</button><button onclick="go('stats')">Stats</button></nav>
+<nav id="nav"></nav>
+<script src="exercises.js"></script>
 <script>
-const EX={Chest:['Bench Press (Dumbbell)','Push Up','Hex Press (Dumbbell)'],Back:['Bent Over Row (Dumbbell)','Lat Pulldown','Shrug (Cable)'],Shoulders:['Shoulder Press (Dumbbell)','Lateral Raise'],Biceps:['Bicep Curl (Dumbbell)','Rope Cable Curl'],Triceps:['Triceps Extension','Skull Crusher'],Legs:['Squat','Leg Press','Calf Raise'],Core:['Crunch','Side Bend (Dumbbell)']};
 let D={routines:[],history:[],custom:{},now:null};
 try{D=Object.assign(D,JSON.parse(localStorage.ironlog||'{}'))}catch(e){}
-let view='work',pick=null,left=0;
-const $=id=>document.getElementById(id),save=()=>localStorage.ironlog=JSON.stringify(D);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const group=n=>D.custom[n]||Object.keys(EX).find(g=>EX[g].includes(n))||'Other';
-const done=w=>w.ex.flatMap(e=>e.sets.filter(s=>s.ok));
-const vol=w=>done(w).reduce((a,s)=>a+(+s.kg||0)*(+s.reps||0),0);
-function go(v){view=v;pick=null;draw()}
-function start(i){if(D.now&&!confirm('Replace current workout?'))return;const r=D.routines[i];D.now={name:r?r.name:'Workout',t:Date.now(),ex:[]};r&&r.ex.forEach(add);save();go('work')}
-function prev(n){for(const w of D.history){const e=w.ex.find(e=>e.n==n);if(e)return e.sets}return[]}
-function add(n){const p=prev(n);D.now.ex.push({n,rest:60,sets:(p.length?p:[{},{},{}]).map(s=>({kg:s.kg||'',reps:s.reps||''}))});save()}
-function tick(i,j){const e=D.now.ex[i],s=e.sets[j];s.ok=!s.ok;left=s.ok?e.rest:0;save();draw();timer()}
-function timer(){$('rest').hidden=!left;$('rest').innerHTML=`<button onclick="left=Math.max(0,left-15);timer()">-15</button><h2 style="margin:0 12px">${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}</h2><button onclick="left+=15;timer()">+15</button><button class="p" onclick="left=0;timer()">Skip</button>`}
-setInterval(()=>{if(left){left--;timer();if(!left&&navigator.vibrate)navigator.vibrate(500)}},1000);
-function finish(){const w=D.now;if(!done(w).length)return alert('Tick at least one set, or discard.');w.ex.forEach(e=>e.sets=e.sets.filter(s=>s.ok));w.ex=w.ex.filter(e=>e.sets.length);w.min=Math.round((Date.now()-w.t)/60000);D.history.unshift(w);D.now=null;left=0;timer();save();go('hist')}
-function routine(){const n=prompt('Routine name');if(!n)return;D.routines.push({name:n,ex:[]});pick=D.routines.length-1;save();draw()}
-function choose(n){if(pick=='now'){add(n);pick=null}else{D.routines[pick].ex.push(n);save()}draw()}
-function custom(){const n=prompt('Exercise name');if(!n)return;const g=prompt('Muscle: '+Object.keys(EX).join(', '));D.custom[n]=EX[g]?g:'Other';save();choose(n)}
-function picker(f=''){const all=[...Object.values(EX).flat(),...Object.keys(D.custom)];return `<h2>Add exercise</h2><button onclick="pick=null;draw()">Done</button> <button onclick="custom()">Create</button> <select onchange="$('v').innerHTML=picker(this.value)"><option value="">All muscles</option>${Object.keys(EX).map(g=>`<option ${g==f?'selected':''}>${g}</option>`).join('')}</select>`+all.filter(n=>!f||group(n)==f).map(n=>`<div class="c" onclick="choose(this.dataset.n)" data-n="${esc(n)}">${esc(n)}<br><small>${group(n)}${pick!='now'&&D.routines[pick].ex.includes(n)?' ✓ added':''}</small></div>`).join('')}
-function draw(){let h='';
-if(pick!==null)h=picker();
-else if(view=='work'&&D.now){const w=D.now;h=`<h2>${esc(w.name)}</h2><small>${done(w).length} sets · ${vol(w)} kg</small>`+w.ex.map((e,i)=>`<div class="c"><b>${esc(e.n)}</b><div class="r"><small>Rest (seconds)</small><input type="number" value="${e.rest}" onchange="D.now.ex[${i}].rest=+this.value;save()"></div>`+e.sets.map((s,j)=>`<div class="r ${s.ok?'done':''}">${j+1}<input type="number" placeholder="kg" value="${esc(s.kg)}" onchange="D.now.ex[${i}].sets[${j}].kg=this.value;save()"><input type="number" placeholder="reps" value="${esc(s.reps)}" onchange="D.now.ex[${i}].sets[${j}].reps=this.value;save()"><button onclick="tick(${i},${j})">✓</button></div>`).join('')+`<button class="w" onclick="D.now.ex[${i}].sets.push({kg:'',reps:''});save();draw()">+ Set</button></div>`).join('')+`<button class="w" onclick="pick='now';draw()">+ Exercise</button><button class="w p" onclick="finish()">Finish</button><button class="w" onclick="if(confirm('Discard?')){D.now=null;left=0;timer();save();draw()}">Discard</button>`}
-else if(view=='work')h=`<h2>IronLog</h2><button class="w" onclick="start()">Start empty workout</button><button class="w" onclick="routine()">New routine</button>`+D.routines.map((r,i)=>`<div class="c"><b>${esc(r.name)}</b><br><small>${esc(r.ex.join(', ')||'No exercises')}</small><button class="w p" onclick="start(${i})">Start</button><div class="r"><button onclick="pick=${i};draw()">Add exercises</button><button onclick="if(confirm('Delete routine?')){D.routines.splice(${i},1);save();draw()}">Delete</button></div></div>`).join('');
-else if(view=='hist')h='<h2>History</h2>'+(D.history.map(w=>`<div class="c"><b>${esc(w.name)}</b><br><small>${new Date(w.t).toLocaleDateString()} · ${w.min} min · ${vol(w)} kg</small>${w.ex.map(e=>`<div>${e.sets.length} × ${esc(e.n)}</div>`).join('')}</div>`).join('')||'No workouts yet');
-else{const c={};D.history.filter(w=>Date.now()-w.t<6048e5).forEach(w=>w.ex.forEach(e=>c[group(e.n)]=(c[group(e.n)]||0)+e.sets.length));const m=Math.max(1,...Object.values(c));h='<h2>Sets per muscle, last 7 days</h2>'+Object.keys(EX).map(g=>`<div class="c">${g}: ${c[g]||0}<div class="bar" style="width:${(c[g]||0)/m*100}%"></div></div>`).join('')}
-$('v').innerHTML=h}
+let S=[['home']],left=0,F={q:'',m:'',e:''};
+const $=i=>document.getElementById(i),save=()=>localStorage.ironlog=JSON.stringify(D),
+esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),
+uniq=a=>[...new Set(a)].filter(Boolean).sort(),
+MUS=uniq(LIB.map(x=>x.primaryMuscles[0])),EQ=uniq(LIB.map(x=>x.equipment));
+const info=n=>LIB.find(x=>x.name==n)||{name:n,primaryMuscles:[D.custom[n]||'other'],secondaryMuscles:[],instructions:[],images:[],equipment:'other'};
+const all=()=>[...Object.keys(D.custom).map(info),...LIB];
+const pic=(x,c='t')=>x.images[0]?`<img class="${c}" loading="lazy" src="ex/${x.images[0]}">`:'';
+const sets=w=>w.ex.flatMap(e=>e.sets.filter(s=>s.ok!==false));
+const vol=a=>a.reduce((t,s)=>t+(+s.kg||0)*(+s.reps||0),0);
+const past=n=>D.history.flatMap(w=>w.ex.filter(e=>e.n==n).map(e=>({t:w.t,sets:e.sets})));
+const btn=(label,js,c='',n)=>`<button class="${c}" ${n!=null?`data-n="${esc(n)}"`:''} onclick="${js}">${label}</button>`;
+const top=(t,r='')=>`<div class="r">${btn('←','back()','n')}<b>${esc(t)}</b>${r}</div>`;
+const go=(...a)=>{S.push(a);draw();scrollTo(0,0)},back=()=>{S.pop();if(!S.length)S=[['home']];draw()},tab=t=>{S=[[t]];draw()};
+function begin(i){if(D.now)return go('log');const r=D.routines[i];D.now={name:r?r.name:'Workout',t:Date.now(),ex:[]};r&&r.ex.forEach(add);save();go('log')}
+function add(n){const p=past(n)[0];D.now.ex.push({n,rest:60,note:'',sets:(p?p.sets:[{},{},{}]).map(s=>({kg:s.kg||'',reps:s.reps||'',ok:false}))});save()}
+function tick(i,j){const e=D.now.ex[i],s=e.sets[j],p=past(e.n)[0]?.sets[j];s.ok=!s.ok;if(s.ok&&p){s.kg=s.kg||p.kg;s.reps=s.reps||p.reps}left=s.ok?+e.rest:0;save();draw();timer()}
+function timer(){$('rest').hidden=!left;$('rest').innerHTML=btn('-15','left=Math.max(0,left-15);timer()')+`<b style="font-size:24px;text-align:center">${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}</b>`+btn('+15','left+=15;timer()')+btn('Skip','left=0;timer()','p')}
+setInterval(()=>{if(left){left--;timer();if(!left)navigator.vibrate?.(500)}if($('dur'))$('dur').textContent=Math.floor((Date.now()-D.now.t)/60000)+' min'},1000);
+function finish(){const w=D.now;if(!sets(w).length)return alert('Tick at least one set.');const name=prompt('Workout title',w.name);if(name===null)return;w.name=name||w.name;w.ex.forEach(e=>e.sets=e.sets.filter(s=>s.ok));w.ex=w.ex.filter(e=>e.sets.length);w.min=Math.round((Date.now()-w.t)/60000);D.history.unshift(w);D.now=null;left=0;timer();save();tab('home')}
+function choose(n){const [,to]=S.at(-1);if(to=='now')add(n);else D.routines[to].ex.push(n);save();back()}
+function create(){const n=prompt('Exercise name');if(!n)return;const m=prompt('Muscle: '+MUS.join(', '));D.custom[n]=MUS.includes(m)?m:'other';save();draw()}
+function newRoutine(){const n=prompt('Routine name');if(!n)return;D.routines.push({name:n,ex:[]});save();draw()}
+function list(to){const q=F.q.toLowerCase(),a=all().filter(x=>x.name.toLowerCase().includes(q)&&(!F.m||x.primaryMuscles[0]==F.m)&&(!F.e||x.equipment==F.e));
+return `<small>${a.length} exercises</small>`+a.slice(0,60).map(x=>`<div class="r">${pic(x)}<div data-n="${esc(x.name)}" onclick="${to!=null?'choose(this.dataset.n)':"go('ex',this.dataset.n)"}"><b>${esc(x.name)}</b><br><small>${x.primaryMuscles[0]}</small></div>${btn('ⓘ',"go('ex',this.dataset.n)",'n',x.name)}</div>`).join('')+(a.length>60?'<small>Search or filter to see more</small>':'')}
+const sel=(k,o,l)=>`<select onchange="F.${k}=this.value;$('list').innerHTML=list(S.at(-1)[1])"><option value="">${l}</option>${o.map(v=>`<option ${F[k]==v?'selected':''}>${v}</option>`).join('')}</select>`;
+function chart(v){if(!v.length)return'<div class="c"><small>No data yet</small></div>';const m=Math.max(...v,1);return `<div class="c"><svg viewBox="0 0 300 100">${v.map((y,i)=>`<rect x="${i*300/v.length+2}" y="${95-y/m*90}" width="${300/v.length-4}" height="${y/m*90+1}" fill="#e8620c"/>`).join('')}</svg></div>`}
+function body(c){const max=Math.max(1,...Object.values(c)),f=m=>c[m]?`rgba(232,98,12,${.3+.7*c[m]/max})`:'#dde';
+const r=(m,x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${f(m)}"/>`;
+const fig=(o,p)=>`<g transform="translate(${o})"><circle cx="50" cy="12" r="10" fill="#dde"/>`+p.map(a=>r(...a)).join('')+'</g>';
+const limbs=(arm,thigh)=>[['shoulders',20,26,16,14],['shoulders',64,26,16,14],[arm,14,42,13,30],[arm,73,42,13,30],['forearms',9,74,12,32],['forearms',79,74,12,32],[thigh,32,108,17,45],[thigh,51,108,17,45],['calves',33,156,14,40],['calves',53,156,14,40]];
+return `<svg viewBox="0 0 240 200">${fig(10,[...limbs('biceps','quadriceps'),['chest',37,28,26,22],['abdominals',39,52,22,40],['abductors',31,92,10,14],['adductors',45,95,10,13]])}${fig(130,[...limbs('triceps','hamstrings'),['neck',43,21,14,6],['traps',37,28,26,12],['middle back',39,42,22,16],['lats',33,48,12,28],['lats',55,48,12,28],['lower back',41,62,18,26],['glutes',33,90,34,17]])}</svg>`}
+const card=w=>`<div class="c"><b>${esc(w.name)}</b><br><small>${new Date(w.t).toDateString()}</small><div class="r"><span>Time<br><b>${w.min} min</b></span><span>Volume<br><b>${vol(sets(w))} kg</b></span></div>${w.ex.map(e=>`<div class="r">${pic(info(e.n))}<span>${e.sets.length} sets ${esc(e.n)}</span></div>`).join('')}${btn('Delete',`if(confirm('Delete workout?')){D.history=D.history.filter(w=>w.t!=${w.t});save();draw()}`)}</div>`;
+const V={
+home:()=>'<h2>Home</h2>'+(D.history.map(card).join('')||'No workouts yet'),
+work:()=>'<h2>Workout</h2>'+btn(D.now?'Resume workout':'+ Start Empty Workout','begin()','w p')+'<h3>Routines</h3><div class="r">'+btn('New Routine','newRoutine()')+btn('Explore',"go('lib')")+'</div>'+D.routines.map((r,i)=>`<div class="c"><b>${esc(r.name)}</b><br><small>${esc(r.ex.join(', '))}</small>${btn('Start Routine',`begin(${i})`,'w p')}<div class="r">${btn('Add exercise',`go('lib',${i})`)}${btn('Delete',`if(confirm('Delete?')){D.routines.splice(${i},1);save();draw()}`)}</div></div>`).join(''),
+lib:to=>top('Exercises',btn('Create','create()','n'))+`<input class="w" placeholder="Search exercise" value="${esc(F.q)}" oninput="F.q=this.value;$('list').innerHTML=list(S.at(-1)[1])"><div class="r">${sel('e',EQ,'All Equipment')}${sel('m',MUS,'All Muscles')}</div><div id="list">${list(to)}</div>`,
+ex:(n,t='Summary')=>{const x=info(n),h=past(n);let b;
+if(t=='How to')b=x.instructions.map((s,i)=>`<p>${i+1}. ${esc(s)}</p>`).join('')||'No steps';
+else if(t=='History')b=h.map(e=>`<div class="c">${new Date(e.t).toDateString()}${e.sets.map(s=>`<br>${s.kg||0} kg × ${s.reps||0}`).join('')}</div>`).join('')||'No history';
+else{const s=h.flatMap(e=>e.sets),mx=f=>Math.max(0,...s.map(f));b=x.images.map(i=>`<img class="big" src="ex/${i}">`).join('')+`<h3>${esc(n)}</h3><small>Primary: ${x.primaryMuscles}<br>Secondary: ${x.secondaryMuscles.join(', ')||'-'}</small><h3>Heaviest weight</h3>${chart(h.slice(0,12).reverse().map(e=>Math.max(...e.sets.map(s=>+s.kg||0))))}<h3>Personal Records</h3><div class="c">Heaviest: ${mx(s=>+s.kg||0)} kg<br>Best 1RM (est.): ${Math.round(mx(s=>(+s.kg||0)*(1+(+s.reps||0)/30)))} kg<br>Best set volume: ${mx(s=>vol([s]))} kg<br>Best session volume: ${Math.max(0,...h.map(e=>vol(e.sets)))} kg</div>`}
+return top(n)+'<div class="r">'+['Summary','History','How to'].map(k=>btn(k,`S.at(-1)[2]='${k}';draw()`,k==t?'p':'')).join('')+'</div>'+b},
+log:()=>{const w=D.now;if(!w)return V.work();const d=sets({ex:w.ex.map(e=>({sets:e.sets.filter(s=>s.ok)}))});
+return top('Log Workout',btn('Finish','finish()','p n'))+`<div class="r"><span>Duration<br><b id="dur">${Math.floor((Date.now()-w.t)/60000)} min</b></span><span>Volume<br><b>${vol(d)} kg</b></span><span>Sets<br><b>${d.length}</b></span></div>`+w.ex.map((e,i)=>`<div class="r">${pic(info(e.n))}<a data-n="${esc(e.n)}" onclick="go('ex',this.dataset.n)">${esc(e.n)}</a>${btn('✕',`if(confirm('Remove exercise?')){D.now.ex.splice(${i},1);save();draw()}`,'n')}</div><input class="w" placeholder="Note" value="${esc(e.note)}" onchange="D.now.ex[${i}].note=this.value;save()"><div class="r"><small>Rest timer</small><select onchange="D.now.ex[${i}].rest=+this.value;save()">${[0,20,30,45,60,75,90,120,180].map(s=>`<option value="${s}" ${s==e.rest?'selected':''}>${s?s+'s':'OFF'}</option>`).join('')}</select></div><div class="r"><small class="n">SET</small><small>PREVIOUS</small><small>KG</small><small>REPS</small><small class="n">✓</small></div>`+e.sets.map((s,j)=>{const p=past(e.n)[0]?.sets[j];return `<div class="r ${s.ok?'done':''}"><b class="n">${j+1}</b><small>${p?`${p.kg||0}kg x ${p.reps||0}`:'-'}</small>${['kg','reps'].map(k=>`<input type="number" inputmode="decimal" value="${esc(s[k])}" onchange="D.now.ex[${i}].sets[${j}].${k}=this.value;save()">`).join('')}${btn('✓',`tick(${i},${j})`,'n')}</div>`}).join('')+btn('+ Add Set',`D.now.ex[${i}].sets.push({kg:'',reps:'',ok:false});save();draw()`,'w')).join('')+btn('+ Add Exercise',"go('lib','now')",'w p')+btn('Discard Workout',"if(confirm('Discard?')){D.now=null;left=0;timer();save();tab('work')}",'w')},
+me:(off=0)=>{const start=new Date();start.setHours(0,0,0,0);start.setDate(start.getDate()-start.getDay()+off*7);const end=new Date(start);end.setDate(end.getDate()+7);const wk=D.history.filter(w=>w.t>=start&&w.t<end),c={};wk.forEach(w=>w.ex.forEach(e=>{const m=info(e.n).primaryMuscles[0];c[m]=(c[m]||0)+e.sets.length}));
+return `<h2>Profile</h2><small>${D.history.length} workouts</small><div class="r">${btn('‹',`S=[['me',${off-1}]];draw()`,'n')}<b>Week of ${start.toDateString()}</b>${btn('›',`S=[['me',${off+1}]];draw()`,'n')}</div><div class="r">${[...'SMTWTFS'].map((d,i)=>{const x=new Date(start);x.setDate(x.getDate()+i);const on=wk.some(w=>new Date(w.t).toDateString()==x.toDateString());return `<span class="c ${on?'done':''}" style="padding:4px;text-align:center">${d}<br>${x.getDate()}</span>`}).join('')}</div>${body(c)}<h3>Sets per muscle</h3>${MUS.map(m=>`<div class="r"><span>${m}</span><b class="n">${c[m]||0}</b></div>`).join('')}<h3>Volume, last workouts</h3>${chart(D.history.slice(0,12).reverse().map(w=>vol(sets(w))))}${btn('Exercise library',"go('lib')",'w')}`}};
+function draw(){const [v,...a]=S.at(-1);$('v').innerHTML=V[v](...a);$('nav').innerHTML=[['home','Home'],['work','Workout'],['me','Profile']].map(([k,l])=>btn(l,`tab('${k}')`,S[0][0]==k?'p':'')).join('')}
 draw()
 </script>
