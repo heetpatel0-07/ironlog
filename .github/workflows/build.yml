@@ -20,6 +20,7 @@ jobs:
           A=app/src/main/assets
           cp -r /tmp/db/exercises $A/ex
           (printf 'const LIB='; cat /tmp/db/dist/exercises.json) > $A/exercises.js
+          test -s $A/exercises.js
       - name: Build debug APK
         run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
