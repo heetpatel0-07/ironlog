@@ -88,3 +88,19 @@ const base3=draw;
 draw=function(){base3();if(D.set.unit=='kg'||S.at(-1)[0]=='settings')return;const w=document.createTreeWalker($('v'),NodeFilter.SHOW_TEXT);let t;while(t=w.nextNode())t.nodeValue=t.nodeValue.replace(/(\d)\s?kg\b/g,'$1 lb').replace(/^KG$/,'LB')};
 draw();
 </script>
+<script>
+const FIELDS=['Weight','Chest','Arms','Waist','Thighs'];
+V.measure=()=>{const a=D.body||[];return hdr('Body measurements')+FIELDS.map((f,i)=>`<div class="r"><span>${f} (${i?'cm':D.set.unit})</span><input id="m${i}" type="number" inputmode="decimal"></div>`).join('')+btn('Save today','saveBody()','w p')+FIELDS.map((f,i)=>`<h3>${f}</h3>`+line(a.filter(x=>x.v[i]).map(x=>x.v[i])).replace(/ · Best: [\d.]+/,'')).join('')+'<h3>Entries</h3>'+a.map((x,i)=>`<div class="r"><span>${new Date(x.t).toDateString()}<br><small>${x.v.map((n,j)=>n?FIELDS[j]+' '+n:'').filter(Boolean).join(', ')}</small></span>${btn('✕',`delBody(${i})`,'n')}</div>`).reverse().join('')};
+function saveBody(){const v=FIELDS.map((f,i)=>+$('m'+i).value||0);if(!v.some(Boolean))return alert('Enter at least one value.');(D.body=D.body||[]).push({t:Date.now(),v});save();draw()}
+function delBody(i){if(confirm('Delete entry?')){D.body.splice(i,1);save();draw()}}
+V.plates=()=>{const lb=D.set.unit=='lb';return hdr('Plate calculator')+`<h3>Target weight (${D.set.unit})</h3><input id="pt" class="w" type="number" inputmode="decimal" oninput="plates()"><h3>Bar weight</h3><input id="pb" class="w" type="number" inputmode="decimal" value="${lb?45:20}" oninput="plates()"><div class="c" id="po">Enter a target weight</div>`};
+function plates(){let side=(+$('pt').value-+$('pb').value)/2;if(side<0){$('po').textContent='Target is lighter than the bar';return}const out=[];for(const p of D.set.unit=='lb'?[45,35,25,10,5,2.5]:[25,20,15,10,5,2.5,1.25]){const n=Math.floor(side/p+1e-9);if(n){out.push(`${n} × ${p}`);side-=n*p}}$('po').textContent='Each side: '+(out.join(', ')||'no plates')+(side>.001?` (${+side.toFixed(2)} per side can't be loaded)`:'')}
+const oldTick=tick;
+tick=function(i,j){oldTick(i,j);const e=D.now.ex[i];if(e.ss&&D.now.ex[i+1]&&e.sets[j].ok){left=0;timer()}};
+function superset(i){D.now.ex[i].ss=!D.now.ex[i].ss;save();draw()}
+const oldProfile2=V.me;
+V.me=off=>'<div class="r">'+btn('📏 Measurements',"go('measure')")+btn('🏋 Plates',"go('plates')")+'</div>'+oldProfile2(off);
+const base4=draw;
+draw=function(){base4();if(S.at(-1)[0]!='log'||!D.now)return;document.querySelectorAll('#v a[data-n]').forEach((a,i)=>{if(!D.now.ex[i+1])return;const b=document.createElement('button');b.className='w'+(D.now.ex[i].ss?' p':'');b.textContent=D.now.ex[i].ss?'Superset with next: ON':'Superset with next';b.onclick=()=>superset(i);a.parentNode.after(b)})};
+draw();
+</script>
