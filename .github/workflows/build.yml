@@ -14,6 +14,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+      - name: Add exercise library
+        run: |
+          git clone --depth 1 https://github.com/yuhonas/free-exercise-db /tmp/db
+          A=app/src/main/assets
+          cp -r /tmp/db/exercises $A/ex
+          (printf 'const LIB='; cat /tmp/db/dist/exercises.json) > $A/exercises.js
       - name: Build debug APK
         run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
