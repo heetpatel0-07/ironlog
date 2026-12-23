@@ -67,3 +67,24 @@ return `<h2>Profile</h2><small>${D.history.length} workouts</small><div class="r
 function draw(){const [v,...a]=S.at(-1);$('v').innerHTML=V[v](...a);$('nav').innerHTML=[['home','Home'],['work','Workout'],['me','Profile']].map(([k,l])=>btn(l,`tab('${k}')`,S[0][0]==k?'p':'')).join('')}
 draw()
 </script>
+<style>
+h2{font-size:24px;margin:6px 0 12px}h3{color:#555;font-size:14px;text-transform:uppercase}
+.c{box-shadow:0 2px 8px #0000000d}
+textarea{width:100%;height:160px}
+</style>
+<script>
+D.set=Object.assign({rest:60,unit:'kg'},D.set);
+const oldAdd=add;
+add=function(n){oldAdd(n);D.now.ex.at(-1).rest=D.set.rest;save()};
+V.settings=()=>hdr('Settings')+`<h3>Default rest timer</h3><select onchange="D.set.rest=+this.value;save()">${[0,30,45,60,90,120,180].map(s=>`<option value="${s}" ${s==D.set.rest?'selected':''}>${s?s+' seconds':'OFF'}</option>`).join('')}</select><h3>Weight unit</h3><select onchange="D.set.unit=this.value;save()">${['kg','lb'].map(u=>`<option ${u==D.set.unit?'selected':''}>${u}</option>`).join('')}</select><h3>Backup</h3>`+btn('Copy my backup','backup()','w p')+`<h3>Restore</h3><textarea id="bk" placeholder="Paste backup here"></textarea>`+btn('Restore backup','restore()','w');
+function backup(){const a=document.createElement('textarea');a.value=JSON.stringify(D);document.body.append(a);a.select();document.execCommand('copy');a.remove();alert('Backup copied. Paste it into your notes and keep it safe.')}
+function restore(){try{const x=JSON.parse($('bk').value);if(!Array.isArray(x.history)||!Array.isArray(x.routines))throw 0;if(!confirm('Replace all current data?'))return;D=Object.assign({custom:{},now:null,set:D.set},x);save();tab('home')}catch(e){alert('That is not a valid backup.')}}
+const best=n=>Math.max(0,...past(n).flatMap(e=>e.sets.map(s=>+s.kg||0)));
+const oldFinish=finish;
+finish=function(){const names=[...new Set(D.now.ex.map(e=>e.n))],before=names.map(best),count=D.history.length;oldFinish();if(D.history.length==count)return;const pr=names.filter((n,i)=>before[i]&&best(n)>before[i]);if(pr.length)alert('🏆 New record!\n'+pr.map(n=>n+': '+best(n)+' '+D.set.unit).join('\n'))};
+const oldProfile=V.me;
+V.me=off=>btn('⚙ Settings and backup',"go('settings')",'w')+oldProfile(off);
+const base3=draw;
+draw=function(){base3();if(D.set.unit=='kg'||S.at(-1)[0]=='settings')return;const w=document.createTreeWalker($('v'),NodeFilter.SHOW_TEXT);let t;while(t=w.nextNode())t.nodeValue=t.nodeValue.replace(/(\d)\s?kg\b/g,'$1 lb').replace(/^KG$/,'LB')};
+draw();
+</script>
