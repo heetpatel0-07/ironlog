@@ -104,3 +104,15 @@ const base4=draw;
 draw=function(){base4();if(S.at(-1)[0]!='log'||!D.now)return;document.querySelectorAll('#v a[data-n]').forEach((a,i)=>{if(!D.now.ex[i+1])return;const b=document.createElement('button');b.className='w'+(D.now.ex[i].ss?' p':'');b.textContent=D.now.ex[i].ss?'Superset with next: ON':'Superset with next';b.onclick=()=>superset(i);a.parentNode.after(b)})};
 draw();
 </script>
+<script>
+if(typeof line!='function')window.line=v=>{if(!v.length)return'<div class="c"><small>No data yet</small></div>';const m=Math.max(...v,1),p=v.map((y,i)=>[v.length<2?150:10+i*280/(v.length-1),90-y/m*75]);return `<div class="c"><small>Latest: ${v.at(-1)}</small><svg viewBox="0 0 300 100"><polyline fill="none" stroke="#e8620c" stroke-width="2" points="${p.join(' ')}"/>${p.map(a=>`<circle cx="${a[0]}" cy="${a[1]}" r="3" fill="#e8620c"/>`).join('')}</svg></div>`};
+V.warmup=()=>hdr('Warm-up calculator')+`<h3>Working weight (${D.set.unit})</h3><input id="wu" class="w" type="number" inputmode="decimal" oninput="warm()"><div class="c" id="wo">Enter your working weight</div>`;
+function warm(){const w=+$('wu').value,step=D.set.unit=='lb'?5:2.5;$('wo').innerHTML=w>0?[[40,10],[60,5],[80,3]].map(([p,r])=>`<div class="r"><span>${p}%</span><b>${Math.round(w*p/100/step)*step} ${D.set.unit} × ${r}</b></div>`).join(''):'Enter your working weight'}
+V.summary=()=>{const w=D.history[0],c={};w.ex.forEach(e=>{const m=info(e.n).primaryMuscles[0];c[m]=(c[m]||0)+e.sets.length});
+return hdr('Workout complete 🎉')+`<div class="c"><b>${esc(w.name)}</b><div class="r"><span>Time<br><b>${w.min} min</b></span><span>Volume<br><b>${vol(sets(w))} kg</b></span><span>Sets<br><b>${sets(w).length}</b></span></div></div>`+body(c)+w.ex.map(e=>`<div class="c">${e.sets.length} × ${esc(e.n)}</div>`).join('')+btn('Done',"tab('home')",'w p')};
+const lastFinish=finish;
+finish=function(){const n=D.history.length;lastFinish();if(D.history.length>n)go('summary')};
+const oldProfile3=V.me;
+V.me=off=>btn('🔥 Warm-up calculator',"go('warmup')",'w')+oldProfile3(off);
+draw();
+</script>
