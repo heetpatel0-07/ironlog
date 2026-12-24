@@ -24,10 +24,18 @@ class WorkoutService : Service() {
 
     private var state: JSONObject? = null
     private val handler = Handler(Looper.getMainLooper())
+        private val lock by lazy {
+        getSystemService(android.os.PowerManager::class.java)
+            .newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "ironlog:rest")
+            .apply { setReferenceCounted(false) }
+    }
+
     private val ticker = object : Runnable {
         override fun run() {
+            val left = secondsLeft()
+            if (left > 0) lock.acquire(5000L) else if (lock.isHeld) lock.release()
             getSystemService(NotificationManager::class.java).notify(2, build())
-            if (secondsLeft() > 0) handler.postDelayed(this, 1000)
+            if (left > 0) handler.postDelayed(this, 1000)
         }
     }
 
