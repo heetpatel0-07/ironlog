@@ -13,10 +13,12 @@ import android.webkit.WebChromeClient
 import android.webkit.WebView
 
 class MainActivity : Activity() {
+    companion object { var current: MainActivity? = null }
     private lateinit var web: WebView
 
     override fun onCreate(s: Bundle?) {
         super.onCreate(s)
+        current = this
         web = WebView(this)
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
@@ -27,6 +29,21 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 33) {
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
         }
+    }
+
+    override fun onDestroy() {
+        stopService(Intent(this, WorkoutService::class.java))
+        current = null
+        super.onDestroy()
+    }
+
+    @Deprecated("Keeps the workout running on Back")
+    override fun onBackPressed() {
+        moveTaskToBack(true)
+    }
+
+    fun runJs(code: String) {
+        web.post { web.evaluateJavascript(code, null) }
     }
 
     private fun restIntent(): PendingIntent = PendingIntent.getBroadcast(
@@ -51,6 +68,28 @@ class MainActivity : Activity() {
         fun cancelRest() {
             getSystemService(AlarmManager::class.java).cancel(restIntent())
             getSystemService(NotificationManager::class.java).cancel(1)
+        }
+
+        @JavascriptInterface
+        fun showWorkout(json: String) {
+            runOnUiThread {
+                val service = WorkoutService.instance
+                if (service != null) {
+                    service.update(json)
+                } else {
+                    try {
+                        startForegroundService(
+                            Intent(this@MainActivity, WorkoutService::class.java).putExtra("state", json)
+                        )
+                    } catch (e: Exception) {
+                    }
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun hideWorkout() {
+            runOnUiThread { stopService(Intent(this@MainActivity, WorkoutService::class.java)) }
         }
     }
 }
