@@ -248,3 +248,13 @@ if(v=='log'&&D.now)el.querySelectorAll('a[data-n]').forEach(l=>{const note=D.not
 if(v=='summary')el.append(mk('Share card',()=>go('card',D.history[0].t)))};
 draw();
 </script>
+<script>
+let restEnd=0,lastLeft=0;
+const oldTimer=timer;
+timer=function(){
+if(left&&left==lastLeft-1)left=Math.max(0,Math.ceil((restEnd-Date.now())/1000));
+else if(left!=lastLeft){
+if(left){restEnd=Date.now()+left*1000;window.Android?.startRest(left)}
+else if(lastLeft>1)window.Android?.cancelRest()}
+lastLeft=left;oldTimer()};
+</script>
