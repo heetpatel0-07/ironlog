@@ -237,3 +237,21 @@ if(S.at(-1)[0]=='ex')[...v.querySelectorAll('button')].find(b=>b.textContent=='S
 if(S.at(-1)[0]=='me'){const h=[...v.querySelectorAll('h3')].find(h=>h.textContent=='Sets per muscle');if(h){let n=0,e=h.nextElementSibling;while(e&&e.className=='r'){n+=+e.lastElementChild.textContent;e=e.nextElementSibling}h.insertAdjacentHTML('afterend',`<div class="r"><b>Total</b><b class="n">${n}</b></div>`)}}};
 draw();
 </script>
+<script>
+function plan(i,n){const r=D.routines[i];r.plan=r.plan||{};return r.plan[n]=r.plan[n]||{rest:D.set.rest,sets:[{kg:'',reps:''},{kg:'',reps:''},{kg:'',reps:''}]}}
+function setPlan(i,j,k,f,v){plan(i,D.routines[i].ex[j]).sets[k][f]=v;save()}
+function setRest(i,j,v){plan(i,D.routines[i].ex[j]).rest=+v;save()}
+function addPlan(i,j){plan(i,D.routines[i].ex[j]).sets.push({kg:'',reps:''});save();draw()}
+function delPlan(i,j,k){const s=plan(i,D.routines[i].ex[j]).sets;if(s.length>1)s.splice(k,1);save();draw()}
+function duplicate(i){const c=JSON.parse(JSON.stringify(D.routines[i]));c.name+=' (copy)';D.routines.push(c);save();tab('work')}
+V.edit=i=>{const r=D.routines[i];return hdr(r.name,btn('Rename',`rename(${i})`))+r.ex.map((n,j)=>{const p=plan(i,n);return `<div class="c"><div class="r"><b>${esc(n)}</b>${btn('↑',`move(${i},${j},-1)`,'n')}${btn('↓',`move(${i},${j},1)`,'n')}${btn('✕',`move(${i},${j},0)`,'n')}</div><div class="r"><small>Rest</small><select onchange="setRest(${i},${j},this.value)">${[0,30,45,60,90,120,180].map(s=>`<option value="${s}" ${s==p.rest?'selected':''}>${s?s+'s':'OFF'}</option>`).join('')}</select></div><div class="r"><small class="n">SET</small><small>${D.set.unit.toUpperCase()}</small><small>REPS</small><small class="n"></small></div>`+p.sets.map((s,k)=>`<div class="r"><b class="n">${k+1}</b>${['kg','reps'].map(f=>`<input type="number" inputmode="decimal" value="${esc(s[f])}" onchange="setPlan(${i},${j},${k},'${f}',this.value)">`).join('')}${btn('✕',`delPlan(${i},${j},${k})`,'n')}</div>`).join('')+btn('+ Add Set',`addPlan(${i},${j})`,'w')+'</div>'}).join('')+btn('+ Add exercises',`go('lib',${i})`,'w p')+btn('Duplicate routine',`duplicate(${i})`,'w')};
+const oldBegin=begin;
+begin=function(i){const fresh=!D.now,r=D.routines[i];oldBegin(i);if(!fresh||!r?.plan)return;D.now.ex.forEach(e=>{const p=r.plan[e.n];if(!p)return;e.rest=p.rest;e.sets=p.sets.map((s,k)=>({kg:s.kg||e.sets[k]?.kg||'',reps:s.reps||e.sets[k]?.reps||'',ok:false}))});save();draw()};
+const oldChoose=choose;
+choose=function(n){const to=S.at(-1)[1];if(to=='now')return oldChoose(n);const a=D.routines[to].ex,k=a.indexOf(n);k<0?a.push(n):a.splice(k,1);save();$('list').innerHTML=rows(to)};
+const oldRows=rows;
+rows=function(to){let h=oldRows(to);if(typeof to=='number')D.routines[to].ex.forEach(n=>h=h.replace(`<b>${esc(n)}</b>`,()=>`<b>✓ ${esc(n)}</b>`));return h};
+const base7=draw;
+draw=function(){base7();const [v,to]=S.at(-1);if(v=='lib'&&typeof to=='number'){const b=document.createElement('button');b.className='w p';b.textContent='Done';b.onclick=back;$('list').before(b)}};
+draw();
+</script>
