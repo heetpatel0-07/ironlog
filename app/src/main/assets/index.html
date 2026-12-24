@@ -68,6 +68,75 @@ function draw(){const [v,...a]=S.at(-1);$('v').innerHTML=V[v](...a);$('nav').inn
 draw()
 </script>
 <style>
+button{transition:transform .1s}button:active{transform:scale(.96)}
+.r>button.n{flex:0 0 auto;min-width:40px}
+.in{animation:in .22s ease-out}.out{animation:out .22s ease-out}
+@keyframes in{from{transform:translateX(30px);opacity:0}}
+@keyframes out{from{transform:translateX(-30px);opacity:0}}
+.done{animation:pop .25s}@keyframes pop{50%{transform:scale(1.03)}}
+nav button{background:none;color:#889;font-size:12px}nav button.p{background:none;color:#e8620c}
+nav svg{display:block;margin:0 auto 3px;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}
+.anim{display:grid}.anim img{grid-area:1/1}.anim img+img{animation:swap 1.6s infinite}
+@keyframes swap{0%,49%{opacity:0}50%,100%{opacity:1}}
+#sheet{position:fixed;inset:0;background:#0006;z-index:9;display:flex;align-items:flex-end}
+#sheet>div{background:#fff;width:100%;max-height:75vh;overflow:auto;border-radius:20px 20px 0 0;padding:14px;animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(100%)}}
+</style>
+<script>
+const ICON={Home:'M3 11l9-8 9 8v10H3z',Workout:'M3 9v6M7 6v12M17 6v12M21 9v6M7 12h10',Profile:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c2-8 14-8 16 0'};
+let depth=1,screen='';
+const base=draw;
+draw=function(){
+base();
+const v=$('v'),name=S.at(-1)[0]+S.length;
+v.className='';
+if(name!=screen){void v.offsetWidth;v.className=S.length<depth?'out':'in'}
+screen=name;depth=S.length;
+document.querySelectorAll('nav button').forEach(b=>b.innerHTML=`<svg viewBox="0 0 24 24"><path d="${ICON[b.textContent]}"/></svg>${b.textContent}`);
+const log=S.at(-1)[0]=='log';$('nav').style.display=log?'none':'';$('rest').style.bottom=log?'0':'';
+const big=v.querySelectorAll('img.big');
+if(big.length==2){const d=document.createElement('div');d.className='anim';big[0].before(d);d.append(...big)}
+v.querySelectorAll('select').forEach(s=>{
+const b=document.createElement('button');b.textContent=s.selectedOptions[0].text;s.style.display='none';s.after(b);
+b.onclick=()=>{const h=document.createElement('div');h.id='sheet';h.innerHTML='<div></div>';h.onclick=e=>{if(e.target==h)h.remove()};
+[...s.options].forEach(o=>{const c=document.createElement('button');c.className='w'+(o.selected?' p':'');c.textContent=o.text;
+c.onclick=()=>{s.value=o.value;b.textContent=o.text;h.remove();s.onchange()};h.firstChild.append(c)});
+document.body.append(h)}})
+};
+draw();
+</script>
+<style>
+.chips{display:flex;gap:8px;overflow:auto}.chips button{white-space:nowrap}
+.hit rect[fill^="rgba"]{animation:pulse 1.4s ease-in-out infinite}@keyframes pulse{50%{opacity:.35}}
+</style>
+<script>
+let metric=0;
+const MET=[['Heaviest Weight',s=>Math.max(...s.map(x=>+x.kg||0))],['One Rep Max',s=>Math.round(Math.max(...s.map(x=>(+x.kg||0)*(1+(+x.reps||0)/30))))],['Best Set Volume',s=>Math.max(...s.map(x=>vol([x])))],['Session Volume',s=>vol(s)],['Total Reps',s=>s.reduce((t,x)=>t+(+x.reps||0),0)]];
+function line(v){if(!v.length)return'<div class="c"><small>No data yet</small></div>';const m=Math.max(...v,1),p=v.map((y,i)=>[v.length<2?150:10+i*280/(v.length-1),90-y/m*75]);return `<div class="c"><small>Latest: ${v.at(-1)} · Best: ${Math.max(...v)}</small><svg viewBox="0 0 300 100"><polyline fill="none" stroke="#e8620c" stroke-width="2" points="${p.join(' ')}"/>${p.map(a=>`<circle cx="${a[0]}" cy="${a[1]}" r="3" fill="#e8620c"/>`).join('')}</svg></div>`}
+function radar(c){const g={Back:['lats','middle back','lower back','traps'],Chest:['chest'],Shoulders:['shoulders','neck'],Arms:['biceps','triceps','forearms'],Legs:['quadriceps','hamstrings','glutes','calves','abductors','adductors'],Core:['abdominals']},v=Object.values(g).map(a=>a.reduce((t,m)=>t+(c[m]||0),0)),max=Math.max(1,...v),pt=(i,r)=>[150+r*Math.sin(i*Math.PI/3),100-r*Math.cos(i*Math.PI/3)];
+return `<div class="c"><svg viewBox="0 0 300 200">${[25,50,75].map(r=>`<polygon fill="none" stroke="#dde" points="${v.map((x,i)=>pt(i,r)).join(' ')}"/>`).join('')}<polygon fill="#e8620c55" stroke="#e8620c" points="${v.map((x,i)=>pt(i,x/max*75)).join(' ')}"/>${Object.keys(g).map((k,i)=>`<text x="${pt(i,90)[0]}" y="${pt(i,90)[1]+4}" text-anchor="middle" font-size="10">${k}</text>`).join('')}</svg></div>`}
+const oldEx=V.ex;
+V.ex=(n,t='Summary')=>{let h=oldEx(n,t);if(t!='Summary')return h;const x=info(n),c={};x.secondaryMuscles.forEach(m=>c[m]=1);x.primaryMuscles.forEach(m=>c[m]=3);
+const a=h.indexOf('<h3>Heaviest weight'),b=h.indexOf('<h3>Personal Records');
+return h.slice(0,a)+`<h3>Muscles worked</h3><div class="hit">${body(c)}</div><div class="chips">${MET.map((m,i)=>btn(m[0],`metric=${i};draw()`,i==metric?'p':'')).join('')}</div>${line(past(n).slice(0,20).reverse().map(e=>MET[metric][1](e.sets)))}`+h.slice(b)};
+const oldMe=V.me;
+V.me=off=>{const c={},top={};D.history.forEach(w=>w.ex.forEach(e=>{const m=info(e.n).primaryMuscles[0];if(Date.now()-w.t<2592e6)c[m]=(c[m]||0)+e.sets.length;top[e.n]=(top[e.n]||0)+1}));
+return oldMe(off)+'<h3>Muscle distribution, 30 days</h3>'+radar(c)+'<h3>Main exercises</h3>'+(Object.entries(top).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([n,k])=>`<div class="c" data-n="${esc(n)}" onclick="go('ex',this.dataset.n)">${esc(n)} · ${k} workouts</div>`).join('')||'<small>No data yet</small>')};
+const PLANS={'Push Day':['Barbell Bench Press - Medium Grip','Dumbbell Shoulder Press','Triceps Pushdown'],'Pull Day':['Wide-Grip Lat Pulldown','Seated Cable Rows','Barbell Curl'],'Leg Day':['Barbell Squat','Leg Press','Standing Calf Raises']};
+function usePlan(n){D.routines.push({name:n,ex:[...PLANS[n]]});save();tab('work')}
+function move(i,j,d){const a=D.routines[i].ex,k=j+d;if(d&&a[k]===undefined)return;if(d)[a[j],a[k]]=[a[k],a[j]];else a.splice(j,1);save();draw()}
+function rename(i){const n=prompt('Routine name',D.routines[i].name);if(n){D.routines[i].name=n;save();draw()}}
+V.edit=i=>{const r=D.routines[i];return hdr(r.name,btn('Rename',`rename(${i})`))+r.ex.map((n,j)=>`<div class="r"><span>${esc(n)}</span>${btn('↑',`move(${i},${j},-1)`,'n')}${btn('↓',`move(${i},${j},1)`,'n')}${btn('✕',`move(${i},${j},0)`,'n')}</div>`).join('')+btn('+ Add exercise',`go('lib',${i})`,'w p')};
+const oldWork=V.work;
+V.work=()=>oldWork()+D.routines.map((r,i)=>btn('Edit '+esc(r.name),`go('edit',${i})`,'w')).join('')+'<h3>Ready-made routines</h3>'+Object.keys(PLANS).map(n=>`<div class="c"><b>${n}</b><br><small>${PLANS[n].join(', ')}</small>${btn('Save routine',`usePlan('${n}')`,'w')}</div>`).join('');
+function share(t){const w=D.history.find(w=>w.t==t),a=document.createElement('textarea');a.value=`${w.name}\n${w.min} min · ${vol(sets(w))} kg\n`+w.ex.map(e=>`${e.sets.length} × ${e.n}`).join('\n');document.body.append(a);a.select();document.execCommand('copy');a.remove();alert('Workout copied. Paste it anywhere to share.')}
+const base2=draw;
+draw=function(){base2();const v=S.at(-1)[0];
+if(v=='home')document.querySelectorAll('#v .c').forEach((c,i)=>{const b=document.createElement('button');b.textContent='Share';b.onclick=()=>share(D.history[i].t);c.append(b)});
+if(v=='log'){const all=D.now?D.now.ex.flatMap(e=>e.sets):[];document.querySelectorAll('#v b.n').forEach((b,i)=>{const s=all[i];if(s.type)b.textContent=s.type;b.onclick=()=>{const k=['','W','D','F'];s.type=k[(k.indexOf(s.type||'')+1)%4];save();draw()}})}};
+draw();
+</script>
+<style>
 h2{font-size:24px;margin:6px 0 12px}h3{color:#555;font-size:14px;text-transform:uppercase}
 .c{box-shadow:0 2px 8px #0000000d}
 textarea{width:100%;height:160px}
@@ -114,5 +183,36 @@ const lastFinish=finish;
 finish=function(){const n=D.history.length;lastFinish();if(D.history.length>n)go('summary')};
 const oldProfile3=V.me;
 V.me=off=>btn('🔥 Warm-up calculator',"go('warmup')",'w')+oldProfile3(off);
+draw();
+</script>
+<script>
+V.report=(off=0)=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()+off);const a=D.history.filter(w=>new Date(w.t).getMonth()==d.getMonth()&&new Date(w.t).getFullYear()==d.getFullYear()),s=a.flatMap(sets);
+return hdr('Monthly report')+`<div class="r">${btn('‹',`S[S.length-1]=['report',${off-1}];draw()`,'n')}<b>${d.toLocaleString('en',{month:'long',year:'numeric'})}</b>${btn('›',`S[S.length-1]=['report',${off+1}];draw()`,'n')}</div><div class="c">Workouts: <b>${a.length}</b><br>Time: <b>${a.reduce((t,w)=>t+w.min,0)} min</b><br>Volume: <b>${vol(s)} kg</b><br>Sets: <b>${s.length}</b></div><h3>Volume per workout</h3>`+line(a.slice().reverse().map(w=>vol(sets(w))))};
+function moveUp(i){const a=D.now.ex;[a[i-1],a[i]]=[a[i],a[i-1]];a.forEach(e=>e.ss=false);save();draw()}
+const oldProfile4=V.me;
+V.me=off=>btn('📅 Monthly report',"go('report')",'w')+oldProfile4(off);
+const base5=draw;
+draw=function(){base5();if(S.at(-1)[0]!='log'||!D.now)return;document.querySelectorAll('#v a[data-n]').forEach((a,i)=>{if(!i)return;const b=document.createElement('button');b.className='n';b.textContent='↑';b.onclick=()=>moveUp(i);a.after(b)})};
+draw();
+</script>
+<style>
+.done{background:#d9f5d6;border-radius:10px}.done input{background:transparent;font-weight:bold}.done button{background:#2e9e4f;color:#fff}
+.tabs{gap:0;border-bottom:1px solid #e4e5ea}.tabs button,.tabs button.p{background:none;color:#778;border-radius:0}
+.tabs button.p{color:#e8620c;border-bottom:3px solid #e8620c}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid .c{margin:0}
+</style>
+<script>
+V.dist=(days=30)=>{const G={Back:['lats','middle back','lower back','traps'],Chest:['chest'],Core:['abdominals'],Shoulders:['shoulders','neck'],Arms:['biceps','triceps','forearms'],Legs:['quadriceps','hamstrings','glutes','calves','abductors','adductors']},span=days*864e5,now=Date.now();
+const cur=D.history.filter(w=>now-w.t<span),old=D.history.filter(w=>now-w.t>=span&&now-w.t<2*span);
+const val=a=>Object.values(G).map(g=>a.flatMap(w=>w.ex).filter(e=>g.includes(info(e.n).primaryMuscles[0])).reduce((t,e)=>t+e.sets.length,0)),x=val(cur),y=val(old),max=Math.max(1,...x,...y),pt=(i,r)=>[150+r*Math.sin(i*Math.PI/3),100-r*Math.cos(i*Math.PI/3)];
+const poly=(v,c)=>`<polygon fill="${c}44" stroke="${c}" stroke-width="2" points="${v.map((n,i)=>pt(i,n/max*75)).join(' ')}"/>`;
+const tot=a=>[a.length,a.reduce((t,w)=>t+w.min,0),vol(a.flatMap(sets)),a.flatMap(sets).length],p=tot(old);
+return hdr('Muscle balance')+`<div class="chips">${[7,30,90].map(d=>btn('Last '+d+' days',`S[S.length-1]=['dist',${d}];draw()`,d==days?'p':'')).join('')}</div><svg viewBox="0 0 300 200">${[25,50,75].map(r=>`<polygon fill="none" stroke="#dde" points="${x.map((n,i)=>pt(i,r)).join(' ')}"/>`).join('')}${poly(y,'#889099')}${poly(x,'#e8620c')}${Object.keys(G).map((k,i)=>`<text x="${pt(i,90)[0]}" y="${pt(i,90)[1]+4}" text-anchor="middle" font-size="10">${k}</text>`).join('')}</svg><small>Orange: now · Grey: the ${days} days before</small><div class="grid">${tot(cur).map((n,i)=>{const d=n-p[i];return `<div class="c"><small>${['Workouts','Minutes','Volume (kg)','Sets'][i]}</small><br><b>${n}</b><br><small>${d<0?'↓':'↑'} ${Math.abs(d)}</small></div>`}).join('')}</div>`};
+const oldProfile5=V.me;
+V.me=off=>btn('🕸 Muscle balance',"go('dist')",'w')+oldProfile5(off);
+const base6=draw;
+draw=function(){base6();const v=$('v');
+if(S.at(-1)[0]=='ex')[...v.querySelectorAll('button')].find(b=>b.textContent=='Summary')?.parentNode.classList.add('tabs');
+if(S.at(-1)[0]=='me'){const h=[...v.querySelectorAll('h3')].find(h=>h.textContent=='Sets per muscle');if(h){let n=0,e=h.nextElementSibling;while(e&&e.className=='r'){n+=+e.lastElementChild.textContent;e=e.nextElementSibling}h.insertAdjacentHTML('afterend',`<div class="r"><b>Total</b><b class="n">${n}</b></div>`)}}};
 draw();
 </script>
