@@ -21,6 +21,16 @@ jobs:
           cp -r /tmp/db/exercises $A/ex
           (printf 'const LIB='; cat /tmp/db/dist/exercises.json) > $A/exercises.js
           test -s $A/exercises.js
+      - name: Make rest chime
+        shell: python
+        run: |
+          import math, os, struct, wave
+          os.makedirs('app/src/main/res/raw', exist_ok=True)
+          with wave.open('app/src/main/res/raw/rest_over.wav', 'wb') as w:
+              w.setparams((1, 2, 44100, 0, 'NONE', ''))
+              for freq, sec in ((660, .18), (880, .18), (1320, .45)):
+                  n = int(44100 * sec)
+                  w.writeframes(b''.join(struct.pack('<h', int(26000 * (1 - i / n) * math.sin(2 * math.pi * freq * i / 44100))) for i in range(n)))
       - name: Build debug APK
         run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
