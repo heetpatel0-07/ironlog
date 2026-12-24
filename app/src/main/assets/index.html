@@ -258,3 +258,17 @@ if(left){restEnd=Date.now()+left*1000;window.Android?.startRest(left)}
 else if(lastLeft>1)window.Android?.cancelRest()}
 lastLeft=left;oldTimer()};
 </script>
+<script>
+let lastEx=0,sent='',total=0;
+function current(){if(!D.now)return null;const open=e=>e&&e.sets.some(s=>!s.ok),a=D.now.ex;const i=open(a[lastEx])?lastEx:a.findIndex(open);return i<0?null:[i,a[i].sets.findIndex(s=>!s.ok)]}
+function sync(){if(!window.Android?.showWorkout)return;let m='';
+if(D.now&&D.now.ex.length){const c=current(),e=c&&D.now.ex[c[0]],s=e&&e.sets[c[1]];total=left?Math.max(total,left):0;
+m=JSON.stringify({title:e?e.n:D.now.name,text:e?`Set ${c[1]+1} of ${e.sets.length} · ${s.kg||0} ${D.set.unit} × ${s.reps||0}`:'All sets done',img:e?info(e.n).images[0]||'':'',end:left?restEnd:0,total,open:!!e})}
+if(m==sent)return;sent=m;m?Android.showWorkout(m):Android.hideWorkout()}
+function noteAction(a){if(!D.now)return;if(left)left=Math.max(0,Math.ceil((restEnd-Date.now())/1000));
+if(a=='done'){const c=current();if(c)tick(...c)}else{if(a=='skip')left=0;if(a=='minus')left=Math.max(0,left-15);if(a=='plus'&&left)left+=15;timer()}}
+const tick2=tick;tick=function(i,j){lastEx=i;tick2(i,j)};
+const timer2=timer;timer=function(){timer2();sync()};
+const base9=draw;draw=function(){base9();sync()};
+draw();
+</script>
