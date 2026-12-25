@@ -1,10 +1,60 @@
 document.head.insertAdjacentHTML('beforeend',`<style>
-.anat{width:100%;height:auto}.anat path{fill:#8a909940}
-.anat path.on {
-    fill: #1f9d55;
-    animation: none;
+/* IronLog anatomical illustration */
+.ironlog-anatomy {
+  width: 100%;
+  background: #fff;
+  border-radius: 14px;
+  padding: 8px;
+  box-sizing: border-box;
 }
-@keyframes glow{to{fill:#4ade80}}
+
+.ironlog-anatomy-labels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #73777d;
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+}
+
+.ironlog-body {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.ironlog-body path {
+  transition: none !important;
+  animation: none !important;
+}
+
+.ironlog-muscle-legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-size: 11px;
+  color: #777;
+  margin: 8px 0 4px;
+}
+
+.ironlog-gradient {
+  width: 105px;
+  height: 9px;
+  border-radius: 10px;
+  background: linear-gradient(
+    to right,
+    #D5D7DA,
+    #D4E9F8,
+    #A9D4F1,
+    #73B7E5,
+    #348ED0,
+    #0870B9
+  );
+}
 .gr text{font-size:9px;fill:var(--m)}
 .gr .m{animation:rise .6s ease-out;transform-origin:0 130px}
 @keyframes rise{from{transform:scaleY(0)}}
