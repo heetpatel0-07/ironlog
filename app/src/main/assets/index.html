@@ -411,7 +411,83 @@ if(!D.got){D.got=earned();save()}
 function celebrate(){if($('win'))return;const n=earned().find(x=>!D.got.includes(x));if(!n)return;D.got.push(n);save();const i=ACH.findIndex(a=>a[0]==n),o=document.createElement('div');o.id='win';o.innerHTML=`<small style="color:#fbbf24">ACHIEVEMENT UNLOCKED</small>${badge(i)}<h2>${n}</h2><div>${ACH[i][1]}</div><button class="p">Awesome!</button>`;o.querySelector('button').onclick=()=>{o.remove();celebrate()};document.body.append(o)}
 V.badges=()=>hdr('Achievements')+'<div class="badges">'+ACH.map((a,i)=>{const v=Math.min(a[2](),a[3]);return `<div><div class="${v<a[3]?'lock':''}">${badge(i)}</div><b>${a[0]}</b><br><small>${a[1]}<br>${v}/${a[3]}</small></div>`}).join('')+'</div>';
 let by='Reps';
-V.stats=()=>{const c={};D.history.filter(w=>Date.now()-w.t<6048e5).forEach(w=>w.ex.forEach(e=>{const m=info(e.n).primaryMuscles[0];c[m]=(c[m]||0)+e.sets.length}));return hdr('Statistics')+'<h3>MUSCLES, LAST 7 DAYS</h3>'+body(c)+btn('Muscle balance chart',"go('dist')",'row')+btn('Monthly report',"go('report')",'row')+MUS.filter(m=>c[m]).map(m=>`<div class="line"><div>${m}</div><b>${c[m]} sets</b></div>`).join('')};
+V.stats = () => {
+  const c = {};
+
+  // Last seven days, matching existing IronLog statistics.
+  const from = Date.now() - 7 * 86400000;
+
+  D.history
+    .filter(w => w.t >= from)
+    .forEach(w => {
+      w.ex.forEach(e => {
+        const exercise = info(e.n);
+
+        const completedSets = e.sets.filter(
+          s => s.ok !== false
+        ).length;
+
+        if (!completedSets) return;
+
+        // Primary muscles: full contribution.
+        (exercise.primaryMuscles || []).forEach(m => {
+          c[m] = (c[m] || 0) + completedSets;
+        });
+
+        // Secondary muscles: half contribution.
+        (exercise.secondaryMuscles || []).forEach(m => {
+          c[m] = (c[m] || 0) + completedSets * 0.5;
+        });
+      });
+    });
+
+  const sorted = Object.entries(c)
+    .sort((a, b) => b[1] - a[1]);
+
+  const total = sorted.reduce(
+    (sum, item) => sum + item[1],
+    0
+  );
+
+  return `
+    ${hdr('Statistics')}
+
+    <h3>MUSCLES, LAST 7 DAYS</h3>
+
+    ${body(c)}
+
+    <div class="c">
+      <b>Muscle training distribution</b>
+      <div class="line">
+        <span>Total muscle training points</span>
+        <b>${total.toFixed(1)}</b>
+      </div>
+    </div>
+
+    ${btn(
+      'Muscle balance chart',
+      "go('dist')",
+      'row'
+    )}
+
+    ${btn(
+      'Monthly report',
+      "go('report')",
+      'row'
+    )}
+
+    <h3>MUSCLE BREAKDOWN</h3>
+
+    ${sorted.map(([muscle, score]) => `
+      <div class="line">
+        <div>${esc(muscle)}</div>
+        <b>${score.toFixed(1)} points</b>
+      </div>
+    `).join('')}
+
+    ${sorted.length ? '' : '<div class="c">No training data yet.</div>'}
+  `;
+};
 V.prof=()=>{const vals=[...Array(8)].map((_,k)=>{const to=Date.now()-(7-k)*6048e5,a=D.history.filter(w=>w.t<=to&&w.t>to-6048e5);return by=='Reps'?a.flatMap(sets).reduce((t,s)=>t+(+s.reps||0),0):by=='Volume'?vol(a.flatMap(sets)):a.reduce((t,w)=>t+w.min,0)});
 const tile=(l,k,d)=>btn(icon(d)+l,k=='lib'?"go('lib')":`go('${k}')`);
 return `<div class="who"><div class="av">${esc((D.set.name||'A')[0].toUpperCase())}</div><div><h2>${esc(D.set.name||'Athlete')}</h2><small>${count()} workouts · ${streak()} week streak · ${earned().length} badges</small></div></div><h3>LAST 8 WEEKS: ${vals.reduce((a,b)=>a+b)} ${by=='Duration'?'minutes':by=='Volume'?D.set.unit:'reps'}</h3>${chart(vals)}<div class="chips">${['Reps','Duration','Volume'].map(x=>btn(x,`by='${x}';draw()`,x==by?'p':'')).join('')}</div><h3>DASHBOARD</h3><div class="tiles">${tile('Statistics','stats','M4 20V10M10 20V4M16 20v-7M22 20H2')}${tile('Exercises','lib',EQI.dumbbell)}${tile('Measures','measure','M3 16L16 3l5 5L8 21zM8 11l2 2M12 7l2 2')}${tile('Calendar','cal','M4 5h16v16H4zM4 10h16M8 3v4M16 3v4')}${tile('Badges','badges','M12 3a6 6 0 100 12 6 6 0 000-12M9 14l-2 7 5-3 5 3-2-7')}${tile('History','home','M12 4a8 8 0 108 8M12 8v4l3 2M20 4v5h-5')}</div>`+btn('Warm-up calculator',"go('warmup')",'row')+btn('Plate calculator',"go('plates')",'row')+btn('Settings and backup',"go('settings')",'row')};
