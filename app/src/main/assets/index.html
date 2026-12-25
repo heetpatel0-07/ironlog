@@ -380,3 +380,42 @@ el.querySelectorAll('a[data-n]').forEach(a=>{const row=a.parentNode;row.classLis
 if(v=='me'){const list=document.createElement('div');el.querySelectorAll('button').forEach(b=>{if((b.getAttribute('onclick')||'').startsWith('go(')&&!b.dataset.n){b.className='row';list.append(b)}});list.insertAdjacentHTML('afterbegin',btn('📖 Workout history',"go('home')",'row'));const h=el.querySelector('h2');h?h.before(list):el.append(list);el.querySelectorAll(':scope>.r:empty').forEach(x=>x.remove())}};
 S=[['dash']];draw();
 </script>
+<style>
+.who{display:flex;gap:14px;align-items:center}.av{width:72px;height:72px;border-radius:50%;background:var(--g);color:#fff;font-size:30px;display:grid;place-items:center}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tiles button{display:flex;gap:10px;align-items:center;min-height:60px}
+.ic{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;flex:none;stroke-linecap:round;stroke-linejoin:round}
+#sheet>div{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start}#sheet>div>button{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px;text-transform:capitalize;padding:10px}
+#sheet .mini svg{width:104px;height:92px}#sheet .ic{width:40px;height:40px}
+.badges{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;text-align:center;font-size:12px}.badges svg,#win svg{width:100%;max-width:92px}
+.lock{filter:grayscale(1);opacity:.35}
+#win{position:fixed;inset:0;z-index:30;background:#000c;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:30px}
+#win svg{max-width:200px;animation:zoom .6s cubic-bezier(.2,1.6,.4,1)}@keyframes zoom{from{transform:scale(0) rotate(-40deg)}}
+</style>
+<script>
+const icon=d=>`<svg class="ic" viewBox="0 0 24 24"><path d="${d}"/></svg>`;
+body=function(c){const max=Math.max(1,...Object.values(c)),f=m=>c[m]?`rgba(31,157,85,${.45+.55*c[m]/max})`:'#8a909933';
+const two=(m,d)=>`<g fill="${f(m)}" stroke="var(--bg)"><path d="${d}"/><path d="${d}" transform="matrix(-1 0 0 1 100 0)"/></g>`;
+const base='<g fill="#8a909922"><ellipse cx="50" cy="13" rx="9" ry="11"/><path d="M45 22h10l2 8h-14z"/></g>';
+const arms=m=>two('shoulders','M36 31Q24 30 24 46L31 47Q33 37 40 34Z')+two(m,'M24 47Q19 60 20 71L28 72Q33 60 31 48Z')+two('forearms','M20 72Q13 88 11 104L17 106Q27 90 28 73Z')+two('forearms','M11 106q-3 7 0 12l5-2 1-9Z');
+const feet=two('calves','M33 152Q28 170 36 196L42 196Q48 170 46 152Z')+two('none','M36 197l-3 7h11l-2-7Z');
+const front=base+arms('biceps')+two('chest','M49 33Q37 31 32 42Q36 54 49 50Z')+two('abdominals','M49 52h-9l1 12h8ZM49 66h-8l1 12h7ZM49 80h-7l3 17 4 2Z')+two('lats','M32 46l7 8 1 22-4 6Q37 64 32 46Z')+two('abductors','M36 85l5 6-8 16q-1-13 3-22Z')+two('quadriceps','M41 93Q30 108 33 148L45 149Q50 125 47 104Z')+two('adductors','M48 102l1 30-3 6q1-18-2-34Z')+feet;
+const back=base+two('neck','M49 22h-4l-1 8h5Z')+two('traps','M49 30l-12 3 10 10 2 16Z')+arms('triceps')+two('middle back','M46 44l-10-6-2 10 13 14Z')+two('lats','M34 50Q34 66 42 80L48 74 47 64Z')+two('lower back','M49 62l-6 18 6 6Z')+two('glutes','M49 88Q34 82 34 100Q38 112 49 108Z')+two('hamstrings','M34 110Q31 128 35 148L46 148Q50 128 48 112Z')+feet;
+return `<svg viewBox="0 0 220 208">${front}<g transform="translate(115)">${back}</g></svg>`};
+const EQI={'body only':'M12 7a2 2 0 100-4 2 2 0 000 4zM5 9l7 1 7-1M12 10v5l-4 6M12 15l4 6',dumbbell:'M4 8v8M7 6v12M17 6v12M20 8v8M7 12h10',barbell:'M2 12h20M5 6v12M8 8v8M16 8v8M19 6v12',kettlebells:'M9 9V6a3 3 0 016 0v3M12 8a6.5 6.5 0 104 12H8a6.5 6.5 0 014-12',cable:'M5 3v18M5 4h11v8M13 12h6v4h-6z',machine:'M4 21V3h16v18M8 8h8M8 12h8M8 16h8',bands:'M4 12c0-8 16-8 16 0s-16 8-16 0',default:'M12 3a9 9 0 100 18 9 9 0 000-18M3 12h18'};
+new MutationObserver(()=>{const h=$('sheet');if(!h||h.dataset.v)return;h.dataset.v=1;h.querySelectorAll('button').forEach(b=>{const n=b.textContent;if(MUS.includes(n))b.insertAdjacentHTML('afterbegin',`<span class="mini">${body({[n]:1})}</span>`);else if(EQ.includes(n))b.insertAdjacentHTML('afterbegin',icon(EQI[n]||EQI.default))})}).observe(document.body,{childList:true});
+const reps=re=>D.history.flatMap(w=>w.ex).filter(e=>!re||re.test(e.n+' '+info(e.n).primaryMuscles[0])).flatMap(e=>e.sets).reduce((t,s)=>t+(+s.reps||0),0),count=()=>D.history.length;
+const ACH=[['First Step','1 workout',count,1],['Push Starter','100 push-ups',()=>reps(/push.?up/i),100],['Push Master','1,000 push-ups',()=>reps(/push.?up/i),1000],['Squat Squad','300 squats',()=>reps(/squat/i),300],['Core Fire','500 ab reps',()=>reps(/abdominals/),500],['Rep Machine','5,000 reps',()=>reps(),5000],['Home Regular','10 workouts',count,10],['Unstoppable','50 workouts',count,50],['Month Strong','4 week streak',streak,4]];
+const badge=i=>`<svg viewBox="0 0 100 100"><path fill="#e11d48" d="M28 60L18 96l16-6 10 9 6-34ZM72 60l10 36-16-6-10 9-6-34Z"/><path fill="#fbbf24" d="M50 4l33 19v38L50 80 17 61V23Z"/><circle cx="50" cy="42" r="28" fill="${['#1f9d55','#2563eb','#7c3aed'][i%3]}"/><text x="50" y="50" text-anchor="middle" font-size="24" font-weight="bold" fill="#fff">${ACH[i][3]>=1000?ACH[i][3]/1000+'K':ACH[i][3]}</text></svg>`;
+const earned=()=>ACH.filter(a=>a[2]()>=a[3]).map(a=>a[0]);
+if(!D.got){D.got=earned();save()}
+function celebrate(){if($('win'))return;const n=earned().find(x=>!D.got.includes(x));if(!n)return;D.got.push(n);save();const i=ACH.findIndex(a=>a[0]==n),o=document.createElement('div');o.id='win';o.innerHTML=`<small style="color:#fbbf24">ACHIEVEMENT UNLOCKED</small>${badge(i)}<h2>${n}</h2><div>${ACH[i][1]}</div><button class="p">Awesome!</button>`;o.querySelector('button').onclick=()=>{o.remove();celebrate()};document.body.append(o)}
+V.badges=()=>hdr('Achievements')+'<div class="badges">'+ACH.map((a,i)=>{const v=Math.min(a[2](),a[3]);return `<div><div class="${v<a[3]?'lock':''}">${badge(i)}</div><b>${a[0]}</b><br><small>${a[1]}<br>${v}/${a[3]}</small></div>`}).join('')+'</div>';
+let by='Reps';
+V.stats=()=>{const c={};D.history.filter(w=>Date.now()-w.t<6048e5).forEach(w=>w.ex.forEach(e=>{const m=info(e.n).primaryMuscles[0];c[m]=(c[m]||0)+e.sets.length}));return hdr('Statistics')+'<h3>MUSCLES, LAST 7 DAYS</h3>'+body(c)+btn('Muscle balance chart',"go('dist')",'row')+btn('Monthly report',"go('report')",'row')+MUS.filter(m=>c[m]).map(m=>`<div class="line"><div>${m}</div><b>${c[m]} sets</b></div>`).join('')};
+V.prof=()=>{const vals=[...Array(8)].map((_,k)=>{const to=Date.now()-(7-k)*6048e5,a=D.history.filter(w=>w.t<=to&&w.t>to-6048e5);return by=='Reps'?a.flatMap(sets).reduce((t,s)=>t+(+s.reps||0),0):by=='Volume'?vol(a.flatMap(sets)):a.reduce((t,w)=>t+w.min,0)});
+const tile=(l,k,d)=>btn(icon(d)+l,k=='lib'?"go('lib')":`go('${k}')`);
+return `<div class="who"><div class="av">${esc((D.set.name||'A')[0].toUpperCase())}</div><div><h2>${esc(D.set.name||'Athlete')}</h2><small>${count()} workouts · ${streak()} week streak · ${earned().length} badges</small></div></div><h3>LAST 8 WEEKS: ${vals.reduce((a,b)=>a+b)} ${by=='Duration'?'minutes':by=='Volume'?D.set.unit:'reps'}</h3>${chart(vals)}<div class="chips">${['Reps','Duration','Volume'].map(x=>btn(x,`by='${x}';draw()`,x==by?'p':'')).join('')}</div><h3>DASHBOARD</h3><div class="tiles">${tile('Statistics','stats','M4 20V10M10 20V4M16 20v-7M22 20H2')}${tile('Exercises','lib',EQI.dumbbell)}${tile('Measures','measure','M3 16L16 3l5 5L8 21zM8 11l2 2M12 7l2 2')}${tile('Calendar','cal','M4 5h16v16H4zM4 10h16M8 3v4M16 3v4')}${tile('Badges','badges','M12 3a6 6 0 100 12 6 6 0 000-12M9 14l-2 7 5-3 5 3-2-7')}${tile('History','home','M12 4a8 8 0 108 8M12 8v4l3 2M20 4v5h-5')}</div>`+btn('Warm-up calculator',"go('warmup')",'row')+btn('Plate calculator',"go('plates')",'row')+btn('Settings and backup',"go('settings')",'row')};
+const base14=draw;
+draw=function(){base14();const b=$('nav').children[4];b.onclick=()=>tab('prof');b.removeAttribute('onclick');b.onclick=()=>tab('prof');b.className=S[0][0]=='prof'?'p':'';if(['home','summary','dash','prof'].includes(S.at(-1)[0]))celebrate()};
+draw();
+</script>
