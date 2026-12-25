@@ -317,3 +317,27 @@ if(v=='lib'&&D.fav?.length){const box=document.createElement('div');box.classNam
 if(v=='me'){const total=vol(D.history.flatMap(sets));el.insertAdjacentHTML('beforeend','<h3>Achievements</h3>'+[['First workout',D.history.length>=1],['10 workouts',D.history.length>=10],['50 workouts',D.history.length>=50],['100 workouts',D.history.length>=100],['4 week streak',streak()>=4],['10,000 lifted',total>=1e4],['100,000 lifted',total>=1e5]].map(([n,ok])=>`<div class="r"><span>${ok?'🏅':'🔒'} ${n}</span></div>`).join(''))}};
 draw();
 </script>
+<style>
+.fall{position:fixed;top:-20px;z-index:20;pointer-events:none;animation:fall 2.2s linear forwards}@keyframes fall{to{transform:translateY(105vh) rotate(540deg)}}
+.goal{height:10px;background:#e8620c;border-radius:5px}
+</style>
+<script>
+let repl=null,party=0,startY=0;
+const choose2=choose;
+choose=function(n){if(repl===null)return choose2(n);const i=repl;repl=null;add(n);D.now.ex[i]=D.now.ex.pop();save();back()};
+const me7=V.me;
+V.me=off=>{const g=D.set.goal||3,s=new Date();s.setHours(0,0,0,0);s.setDate(s.getDate()-s.getDay());const n=D.history.filter(w=>w.t>=s).length;return `<div class="c">👤 <b>${esc(D.set.name||'Athlete')}</b><br><small>Weekly goal: ${n} of ${g} workouts</small><div class="goal" style="width:${Math.min(100,n/g*100)}%"></div></div>`+me7(off)};
+const set2=V.settings;
+V.settings=()=>set2()+`<h3>Your name</h3><input class="w" value="${esc(D.set.name||'')}" onchange="D.set.name=this.value;save()"><h3>Workouts per week goal</h3><select onchange="D.set.goal=+this.value;save()">${[1,2,3,4,5,6,7].map(x=>`<option ${x==(D.set.goal||3)?'selected':''}>${x}</option>`).join('')}</select>`;
+addEventListener('touchstart',e=>startY=e.touches[0].clientY);
+addEventListener('touchend',e=>{const h=$('sheet');if(h&&h.firstChild.scrollTop<=0&&e.changedTouches[0].clientY-startY>80)h.remove()});
+const base12=draw;
+draw=function(){base12();const [v]=S.at(-1),el=$('v');if(v!='lib')repl=null;
+const mk=(label,fn,c='w')=>{const b=document.createElement('button');b.className=c;b.textContent=label;b.onclick=fn;return b};
+if(D.now&&(v=='home'||v=='me'))el.prepend(mk('▶ Workout in progress · Resume',()=>go('log'),'w p'));
+if(v=='log'&&D.now)el.querySelectorAll('a[data-n]').forEach((a,i)=>a.parentNode.after(mk('⇄ Replace exercise',()=>{go('lib','now');repl=i})));
+if(v=='home')el.querySelectorAll(':scope > .c').forEach((c,i)=>{const note=D.history[i].note;if(note)c.querySelector('small').insertAdjacentHTML('afterend',`<p>${esc(note)}</p>`)});
+if(v=='summary'){const w=D.history[0],x=document.createElement('textarea');x.placeholder='How did your workout go?';x.value=w.note||'';x.oninput=()=>{w.note=x.value;save()};el.append(x);
+if(party!=w.t){party=w.t;for(let i=0;i<40;i++){const p=document.createElement('span');p.className='fall';p.textContent=['🎉','✨','🟠','🟢'][i%4];p.style.left=Math.random()*95+'vw';p.style.animationDelay=Math.random()+'s';document.body.append(p);setTimeout(()=>p.remove(),3500)}}}};
+draw();
+</script>
