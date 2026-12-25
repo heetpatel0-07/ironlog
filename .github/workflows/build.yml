@@ -22,7 +22,6 @@ jobs:
           (printf 'const LIB='; cat /tmp/db/dist/exercises.json) > $A/exercises.js
           test -s $A/exercises.js
                 - name: Add body shapes
-        run: |
           mkdir /tmp/bh && cd /tmp/bh
           npm pack react-native-body-highlighter@3.1.3
           tar xzf *.tgz
