@@ -13,6 +13,6 @@
         android:textStyle="bold" android:textAppearance="@android:style/TextAppearance.Material.Notification.Title"/>
     <ProgressBar android:id="@+id/bar" style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-        android:layout_marginStart="12dp" android:progressTint="#E8620C"/>
+        android:layout_marginStart="12dp" android:progressTint="#1F9D55"/>
   </LinearLayout>
 </LinearLayout>
