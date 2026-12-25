@@ -11,6 +11,10 @@ import android.os.SystemClock
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebView
+import android.content.ContentValues
+import android.provider.MediaStore
+import android.util.Base64
+import android.widget.Toast
 
 class MainActivity : Activity() {
     companion object { var current: MainActivity? = null }
