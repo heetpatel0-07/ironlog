@@ -98,7 +98,7 @@ class WorkoutService : Service() {
         val text = if (left > 0) "Next: " + s.getString("text") else s.getString("text")
         val builder = Notification.Builder(this, "workout")
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setColor(0xFFE8620C.toInt())
+            .setColor(0xFF1F9D55.toInt())
             .setContentTitle(s.getString("title"))
             .setContentText(text)
             .setContentIntent(open)
