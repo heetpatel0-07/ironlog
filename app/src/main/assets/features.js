@@ -1,6 +1,9 @@
 document.head.insertAdjacentHTML('beforeend',`<style>
 .anat{width:100%;height:auto}.anat path{fill:#8a909940}
-.anat path.on{fill:#1f9d55;animation:glow 1.2s ease-in-out infinite alternate}
+.anat path.on {
+    fill: #1f9d55;
+    animation: none;
+}
 @keyframes glow{to{fill:#4ade80}}
 .gr text{font-size:9px;fill:var(--m)}
 .gr .m{animation:rise .6s ease-out;transform-origin:0 130px}
