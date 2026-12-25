@@ -15,9 +15,131 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 </style>`);
 
 /* body map */
-const MAP={abdominals:['abs','obliques'],abductors:['gluteal'],adductors:['adductors'],biceps:['biceps'],calves:['calves'],chest:['chest'],forearms:['forearm'],glutes:['gluteal'],hamstrings:['hamstring'],lats:['upper-back'],'lower back':['lower-back'],'middle back':['upper-back'],neck:['neck'],quadriceps:['quadriceps'],shoulders:['deltoids'],traps:['trapezius'],triceps:['triceps']};
-function levels(c){const max=Math.max(1,...Object.values(c)),o={};for(const m in c)for(const s of MAP[m]||[])o[s]=Math.max(o[s]||0,c[m]/max);return o}
-body=c=>{const l=levels(c);return `<svg class="anat" viewBox="0 0 1448 1448">${Object.values(BODY).map(side=>Object.entries(side).map(([s,d])=>`<path ${l[s]?`class="on" fill-opacity="${.5+.5*l[s]}"`:''} d="${d}"/>`).join('')).join('')}</svg>`};
+/* =========================================
+   IRONLOG ANATOMICAL MUSCLE DISTRIBUTION
+   Static 2D front/back SVG anatomy
+   ========================================= */
+
+const MAP = {
+  abdominals: ['abs', 'obliques'],
+  abs: ['abs'],
+  obliques: ['obliques'],
+
+  abductors: ['gluteal'],
+  adductors: ['adductors'],
+
+  biceps: ['biceps'],
+  triceps: ['triceps'],
+  forearms: ['forearm'],
+  forearm: ['forearm'],
+
+  chest: ['chest'],
+  shoulders: ['deltoids'],
+  deltoids: ['deltoids'],
+
+  glutes: ['gluteal'],
+  gluteal: ['gluteal'],
+
+  calves: ['calves'],
+  hamstrings: ['hamstring'],
+  hamstring: ['hamstring'],
+
+  quadriceps: ['quadriceps'],
+  quads: ['quadriceps'],
+
+  lats: ['upper-back'],
+  'upper back': ['upper-back'],
+  'middle back': ['upper-back'],
+  traps: ['trapezius'],
+  trapezius: ['trapezius'],
+  neck: ['neck'],
+  'lower back': ['lower-back']
+};
+
+/* Convert exercise muscle scores to anatomical regions. */
+function levels(counts) {
+  const mapped = {};
+
+  Object.entries(counts || {}).forEach(([muscle, value]) => {
+    const names = MAP[String(muscle).toLowerCase()] || [];
+
+    names.forEach(name => {
+      mapped[name] = (mapped[name] || 0) + (+value || 0);
+    });
+  });
+
+  const max = Math.max(1, ...Object.values(mapped));
+
+  Object.keys(mapped).forEach(name => {
+    mapped[name] = mapped[name] / max;
+  });
+
+  return mapped;
+}
+
+/* Blue intensity scale. */
+function muscleBlue(value) {
+  if (value <= 0) return '#D5D7DA';
+  if (value < 0.20) return '#D4E9F8';
+  if (value < 0.40) return '#A9D4F1';
+  if (value < 0.60) return '#73B7E5';
+  if (value < 0.80) return '#348ED0';
+  return '#0870B9';
+}
+
+/* Render original detailed BODY anatomy paths. */
+body = function (counts) {
+  const intensity = levels(counts);
+
+  const sides = Object.values(BODY);
+
+  const paths = sides.map(side =>
+    Object.entries(side).map(([muscle, d]) => {
+      const value = intensity[muscle] || 0;
+      const color = muscleBlue(value);
+
+      return `
+        <path
+          d="${d}"
+          fill="${color}"
+          fill-opacity="1"
+          stroke="#92969A"
+          stroke-width="1.1"
+          stroke-linejoin="round"
+          stroke-linecap="round"
+          data-muscle="${muscle}"
+        >
+          <title>${muscle}: ${Math.round(value * 100)}% relative training volume</title>
+        </path>
+      `;
+    }).join('')
+  ).join('');
+
+  return `
+    <div class="ironlog-anatomy">
+      <div class="ironlog-anatomy-labels">
+        <span>FRONT</span>
+        <span>BACK</span>
+      </div>
+
+      <svg
+        class="anat ironlog-body"
+        viewBox="0 0 1448 1448"
+        xmlns="http://www.w3.org/2000/svg"
+        role="img"
+        aria-label="Front and back human muscle distribution"
+      >
+        ${paths}
+      </svg>
+
+      <div class="ironlog-muscle-legend">
+        <span>Low training</span>
+        <div class="ironlog-gradient"></div>
+        <span>High training</span>
+      </div>
+    </div>
+  `;
+};
 
 /* charts */
 function graph(v,bars){
