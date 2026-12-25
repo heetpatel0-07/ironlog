@@ -4,16 +4,16 @@ import android.app.Activity
 import android.app.AlarmManager
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.ContentValues
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
+import android.provider.MediaStore
+import android.util.Base64
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebView
-import android.content.ContentValues
-import android.provider.MediaStore
-import android.util.Base64
 import android.widget.Toast
 
 class MainActivity : Activity() {
@@ -66,30 +66,31 @@ class MainActivity : Activity() {
             } else {
                 alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, restIntent())
             }
-            @JavascriptInterface
-fun saveImage(data: String, share: Boolean) {
-    runOnUiThread {
-        try {
-            val values = ContentValues().apply {
-                put(MediaStore.Images.Media.DISPLAY_NAME, "ironlog_${System.currentTimeMillis()}.png")
-                put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-                put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/IronLog")
-            }
-            val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)!!
-            contentResolver.openOutputStream(uri)!!.use { it.write(Base64.decode(data, Base64.DEFAULT)) }
-            if (share) {
-                val send = Intent(Intent.ACTION_SEND).setType("image/png")
-                    .putExtra(Intent.EXTRA_STREAM, uri)
-                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                startActivity(Intent.createChooser(send, "Share workout"))
-            } else {
-                Toast.makeText(this@MainActivity, "Saved to Pictures/IronLog", Toast.LENGTH_SHORT).show()
-            }
-        } catch (e: Exception) {
-            Toast.makeText(this@MainActivity, "Could not save image", Toast.LENGTH_SHORT).show()
         }
-    }
-}
+
+        @JavascriptInterface
+        fun saveImage(data: String, share: Boolean) {
+            runOnUiThread {
+                try {
+                    val values = ContentValues().apply {
+                        put(MediaStore.Images.Media.DISPLAY_NAME, "ironlog_${System.currentTimeMillis()}.png")
+                        put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                        put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/IronLog")
+                    }
+                    val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)!!
+                    contentResolver.openOutputStream(uri)!!.use { it.write(Base64.decode(data, Base64.DEFAULT)) }
+                    if (share) {
+                        val send = Intent(Intent.ACTION_SEND).setType("image/png")
+                            .putExtra(Intent.EXTRA_STREAM, uri)
+                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        startActivity(Intent.createChooser(send, "Share workout"))
+                    } else {
+                        Toast.makeText(this@MainActivity, "Saved to Pictures/IronLog", Toast.LENGTH_SHORT).show()
+                    }
+                } catch (e: Exception) {
+                    Toast.makeText(this@MainActivity, "Could not save image", Toast.LENGTH_SHORT).show()
+                }
+            }
         }
 
         @JavascriptInterface
