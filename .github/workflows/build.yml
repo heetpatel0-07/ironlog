@@ -46,6 +46,10 @@ jobs:
               for freq, sec in ((660, .18), (880, .18), (1320, .45)):
                   n = int(44100 * sec)
                   w.writeframes(b''.join(struct.pack('<h', int(26000 * (1 - i / n) * math.sin(2 * math.pi * freq * i / 44100))) for i in range(n)))
+           - name: Embed anatomy image
+        run: |
+          A=app/src/main/assets
+          (printf 'const ANAT="data:image/png;base64,'; base64 -w0 $A/anatomy.png; printf '";') > $A/anatomy-img.js
       - name: Build debug APK
         run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
