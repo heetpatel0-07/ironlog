@@ -67,26 +67,28 @@ const hm=m=>`${Math.floor(m/60)}h ${m%60}m`;
 
 /* ---------- rank page ---------- */
 document.head.insertAdjacentHTML('beforeend',`<style>
-.rk{background:#08070d;color:#f4f2fa;margin:-12px -16px -150px;padding:14px 16px 160px;min-height:100vh}
-.rk small{color:#a39fb3}.rk h3{color:#f4f2fa;text-transform:none;font-size:16px}
-.rk button{background:#1b1826;color:#f4f2fa}.rk button.on{background:var(--a);color:#0b0910;font-weight:700}
-.rk .box{border:1px solid #2a2638;border-radius:14px;background:#100e18;padding:12px;margin:10px 0}
-.rk .hero{text-align:center;border-color:var(--a);box-shadow:0 0 28px -8px var(--a)}.hero h1{margin:4px 0;font-size:32px;font-style:italic;color:var(--a)}
-.bar{height:12px;border-radius:9px;background:#26222f;overflow:hidden;margin:10px 0 6px}.bar i{display:block;height:100%;background:var(--a);animation:fillbar 1s ease-out}
+.rk{--ink:var(--ad);background:var(--bg);color:var(--t);margin:-12px -16px -150px;padding:14px 16px 160px;min-height:100vh}
+body.dark .rk{--ink:var(--a)}
+.rk h3{color:var(--t);text-transform:none;font-size:16px}
+.rk button.on{background:var(--ink);color:var(--bg);font-weight:700}
+.rk .box{border:1px solid var(--l);border-radius:14px;background:var(--bg);padding:12px;margin:10px 0}
+.rk .hero{text-align:center;border-color:var(--a);box-shadow:0 0 28px -8px var(--a)}.hero h1{margin:4px 0;font-size:32px;font-style:italic;color:var(--ink)}
+.rk .nm{color:var(--cd)}body.dark .rk .nm{color:var(--c)}
+.bar{height:12px;border-radius:9px;background:var(--s);overflow:hidden;margin:10px 0 6px}.bar i{display:block;height:100%;background:var(--a);animation:fillbar 1s ease-out}
 @keyframes fillbar{from{width:0}}
 .rk .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.two .box{margin:0}.two b{font-size:19px;display:block}
-.rk .li{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #231f30}.rk .box.li{padding:8px 12px}.li>div{flex:1;min-width:0}
+.rk .li{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--l)}.rk .box.li{padding:8px 12px}.li>div{flex:1;min-width:0}
 .seven{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.seven button{padding:8px 0;min-width:0}
-#rankup{position:fixed;inset:0;z-index:40;background:#07060cf2;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:10px}
+#rankup{position:fixed;inset:0;z-index:40;background:var(--bg);color:var(--t);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:10px}
 #rankup .new{animation:zoom .7s cubic-bezier(.2,1.6,.4,1)}#rankup .bar{width:80%}#rankup button{min-width:220px}
 #rankcard{width:100%;border-radius:18px}
 </style>`);
 let allTx=false;
-V.rank=()=>{const f=facts(),[,a]=RANKS[f.cur.r],span=f.next?f.next.xp-f.cur.xp:1,pct=f.next?(f.xp-f.cur.xp)/span*100:100;
+V.rank=()=>{const f=facts(),[,a,ad]=RANKS[f.cur.r],span=f.next?f.next.xp-f.cur.xp:1,pct=f.next?(f.xp-f.cur.xp)/span*100:100;
  const nextT=D.rank.targets.find(t=>t.from==shift(thisWeek(),7))?.n,left=f.target-f.week;
  const stat=(k,v)=>`<div class="box"><small>${k}</small><b>${v}</b></div>`,dots=[...'SMTWTFS'].map((l,i)=>{const d=date(shift(thisWeek(),i)).toDateString(),on=D.history.some(w=>new Date(w.t).toDateString()==d);return `<button class="${on?'on':''}">${l}</button>`}).join('');
  const tx=D.rank.tx.slice().reverse();
- return `<div class="rk" style="--a:${a}">${hdr('Rank')}
+ return `<div class="rk" style="--a:${a};--ad:${ad}">${hdr('Rank')}
  <div class="box hero">${emblem(f.cur.r,f.cur.j,170)}<h1>${f.cur.full}</h1><b>${fmt(f.xp)} XP</b><div class="bar"><i style="width:${pct}%"></i></div>
  <small>${f.next?`${fmt(f.next.xp-f.xp)} XP to ${f.next.full}`:'Ultimate rank reached'}</small><button class="w on" onclick="go('rankcard')">Share my rank</button></div>
  ${f.next?`<div class="box li">${emblem(f.next.r,f.next.j,62)}<div><small>Next</small><br><b>${f.next.full}</b></div><small>${fmt(f.next.xp)} XP</small></div>`:''}
@@ -95,8 +97,8 @@ V.rank=()=>{const f=facts(),[,a]=RANKS[f.cur.r],span=f.next?f.next.xp-f.cur.xp:1
  <h3>Weekly target</h3><div class="seven" style="grid-template-columns:repeat(5,1fr)">${[3,4,5,6,7].map(n=>`<button class="${n==(nextT||f.target)?'on':''}" onclick="rankTarget(${n})">${n}</button>`).join('')}</div>
  <small>${nextT&&nextT!=f.target?`${nextT} days starts next week.`:'A change starts next week.'}</small></div>
  <div class="two">${stat('Day streak',f.streak)}${stat('Week streak',streak())}${stat('Workouts',f.count)}${stat('Training days',f.days)}${stat('Calories (estimated)',fmt(f.kcal))}${stat('Workout time',hm(f.min))}${stat('Current XP',fmt(f.xp))}${stat('Lifetime XP earned',fmt(f.earned))}</div>
- <h3>All ranks</h3>${RANKS.map(([name,c],r)=>`<div class="box li" style="${r==f.cur.r?'border-color:'+c:''}">${emblem(r,2,56)}<div><b style="color:${c}">${name}</b><br><small>${LV.slice(r*3,r*3+3).map(l=>fmt(l.xp)).join(' / ')} XP</small></div><small>${r<f.cur.r?'Passed':r==f.cur.r?'Current':'Locked'}</small></div>`).join('')}
- <h3>XP history</h3>${(allTx?tx:tx.slice(0,20)).map(x=>`<div class="li"><b style="color:${x.amt>0?'#41d67a':'#ff5d6c'}">${x.amt>0?'▲ +':'▼ '}${x.amt}</b><div>${esc(x.why)}<br><small>${new Date(x.t).toDateString()}</small></div><small>${fmt(x.prev)} to ${fmt(x.bal)}</small></div>`).join('')||'<small>Finish a workout to earn your first XP.</small>'}
+ <h3>All ranks</h3>${RANKS.map(([name,c,cd],r)=>`<div class="box li" style="${r==f.cur.r?'border-color:'+c:''}">${emblem(r,2,56)}<div><b class="nm" style="--c:${c};--cd:${cd}">${name}</b><br><small>${LV.slice(r*3,r*3+3).map(l=>fmt(l.xp)).join(' / ')} XP</small></div><small>${r<f.cur.r?'Passed':r==f.cur.r?'Current':'Locked'}</small></div>`).join('')}
+ <h3>XP history</h3>${(allTx?tx:tx.slice(0,20)).map(x=>`<div class="li"><b style="color:${x.amt>0?'#1f9d55':'#e0384a'}">${x.amt>0?'▲ +':'▼ '}${x.amt}</b><div>${esc(x.why)}<br><small>${new Date(x.t).toDateString()}</small></div><small>${fmt(x.prev)} to ${fmt(x.bal)}</small></div>`).join('')||'<small>Finish a workout to earn your first XP.</small>'}
  ${!allTx&&tx.length>20?'<button class="w" onclick="rankAll()">Show all</button>':''}</div>`};
 window.rankTarget=n=>{const from=shift(thisWeek(),7),t=D.rank.targets.filter(x=>x.from!=from);t.push({from,n});D.rank.targets=t;save();draw()};
 window.rankAll=()=>{allTx=true;draw()};
@@ -138,8 +140,8 @@ window.rankSend=mode=>{const cv=$('rankcard');
 
 /* ---------- rank-up celebration ---------- */
 function rankUp(from,to){
- $('rankup')?.remove();const o=LV[from],n=LV[to],[,a]=RANKS[n.r],big=n.r>o.r&&[2,3,5,6].includes(n.r),el=document.createElement('div');el.id='rankup';el.style.setProperty('--a',a);
- el.innerHTML=`<b style="color:${a};font-size:22px">${to==20?'THE ULTIMATE RANK':n.r>o.r?'NEW RANK':'LEVEL UP'}</b><div class="new">${emblem(n.r,n.j,big?250:200)}</div><h1>${n.full}</h1><div style="display:flex;gap:8px;align-items:center">${emblem(o.r,o.j,46)}<span>${o.full} → ${n.full}</span></div><div class="bar"><i style="width:100%"></i></div><small>${fmt(balance())} XP</small><button class="p" data-a="share">Share achievement</button><button data-a="close">Continue</button>`;
+ $('rankup')?.remove();const o=LV[from],n=LV[to],[,a,ad]=RANKS[n.r],big=n.r>o.r&&[2,3,5,6].includes(n.r),el=document.createElement('div');el.id='rankup';el.style.setProperty('--a',a);
+ el.innerHTML=`<b style="color:${D.set.dark?a:ad};font-size:22px">${to==20?'THE ULTIMATE RANK':n.r>o.r?'NEW RANK':'LEVEL UP'}</b><div class="new">${emblem(n.r,n.j,big?250:200)}</div><h1>${n.full}</h1><div style="display:flex;gap:8px;align-items:center">${emblem(o.r,o.j,46)}<span>${o.full} → ${n.full}</span></div><div class="bar"><i style="width:100%"></i></div><small>${fmt(balance())} XP</small><button class="p" data-a="share">Share achievement</button><button data-a="close">Continue</button>`;
  el.querySelector('[data-a=share]').onclick=()=>{el.remove();go('rankcard')};el.querySelector('[data-a=close]').onclick=()=>el.remove();document.body.append(el);
  for(let i=0;i<(big?90:35);i++){const p=document.createElement('span');p.className='fall';p.style.cssText=`z-index:41;left:${Math.random()*95}vw;animation-delay:${Math.random()}s;color:${a}`;p.textContent=['✦','◆','★','✨'][i%4];document.body.append(p);setTimeout(()=>p.remove(),3500)}
  navigator.vibrate?.(big?[200,80,300]:150)}
