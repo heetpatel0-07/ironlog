@@ -98,6 +98,11 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun widget(name: String, png: String) {
+            Widgets.save(this@MainActivity, name, png)
+        }
+
+        @JavascriptInterface
         fun syncSleep() {
             runOnUiThread { SleepSync.start(this@MainActivity, true) }
         }
