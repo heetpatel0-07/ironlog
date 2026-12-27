@@ -30,19 +30,34 @@ V.muscle=m=>{const x=recovery()[m],s=D.sore?.[m];return hdr(m)+box(`<h2 style="c
 window.setSore=(m,v)=>{(D.sore=D.sore||{})[m]={v,t:Date.now()};save();draw()};
 
 /* ---------- sleep (manual log) ---------- */
-const goal=()=>D.set.sleepGoal||8,hrs=s=>(s.b-s.a)/H,hm=h=>`${Math.floor(h)}h ${Math.round(h%1*60)%60}m`;
+const goal=()=>D.set.sleepGoal||8,hrs=s=>(s.b-s.a-(s.awake||0))/H,hm=h=>`${Math.floor(h)}h ${Math.round(h%1*60)%60}m`;
 const night=d=>(D.sleep||[]).filter(s=>day(s.b)==d);
 function sleepScore(t=Date.now()){const n=night(day(t));if(!n.length)return null;const h=n.reduce((a,s)=>a+hrs(s),0),dur=Math.min(1,h/goal())*100;
  /* bedtime spread of the main sleeps in the last 7 days, measured from noon so midnight does not wrap */
  const beds=[0,1,2,3,4,5,6].map(i=>night(day(t-i*24*H)).sort((a,b)=>hrs(b)-hrs(a))[0]).filter(Boolean).map(s=>{const d=new Date(s.a);return((d.getHours()+12)%24)+d.getMinutes()/60});
  const con=beds.length>2?Math.max(0,100-avg(beds.map(b=>Math.abs(b-avg(beds))))*40):null;
- return{h,con,score:Math.round(con==null?dur:(dur*50+con*25)/75)}}
+ /* continuity and stages count only when the source app recorded stages */
+ const st=n.filter(s=>s.stages),total=k=>st.reduce((a,s)=>a+s[k],0),asleep=st.reduce((a,s)=>a+hrs(s)*H,0);
+ const cont=st.length?Math.max(0,100-total('awake')/st.reduce((a,s)=>a+s.b-s.a,0)*400):null,
+ stage=st.length&&total('deep')+total('rem')?Math.min(100,(total('deep')+total('rem'))/asleep/.4*100):null;
+ const parts=[[dur,50],[con,25],[cont,15],[stage,10]].filter(p=>p[0]!=null);
+ return{h,con,cont,stage,score:Math.round(parts.reduce((a,p)=>a+p[0]*p[1],0)/parts.reduce((a,p)=>a+p[1],0))}}
+const STAGE=[['deep','Deep','#4338ca'],['rem','REM','#a855f7'],['light','Light','#38bdf8'],['other','Asleep','#94a3b8'],['awake','Awake','#f59e0b']];
+const stageBar=s=>`<div style="display:flex;height:12px;border-radius:8px;overflow:hidden;margin:8px 0">${STAGE.map(([k,,c])=>`<div style="flex:${s[k]||0};background:${c}"></div>`).join('')}</div><small>${STAGE.filter(([k])=>s[k]).map(([k,n,c])=>`<span style="color:${c}">●</span> ${n} ${hm(s[k]/H)}`).join(' · ')}</small>`;
+window.syncSleep=()=>window.Android?.syncSleep?Android.syncSleep():alert('Install the new APK to import sleep.');
+/* replace earlier imports in the window, so edits and deletions in Health Connect carry over */
+window.onSleep=d=>{if(d.error)return alert(d.error);
+ const keep=(D.sleep||[]).filter(x=>!x.src||x.b<d.from);
+ d.list.map(r=>{const t={deep:0,rem:0,light:0,other:0,awake:0};r.stages.forEach(([type,ms])=>t[{1:'awake',3:'awake',7:'awake',4:'light',5:'deep',6:'rem'}[type]||'other']+=ms);
+  return{a:r.a,b:r.b,src:r.src,note:'',stages:r.stages.length>0,...t}}).sort((a,b)=>b.stages-a.stages||(b.b-b.a)-(a.b-a.a))
+ .forEach(x=>{if(!keep.some(k=>x.a<k.b&&x.b>k.a))keep.push(x)});
+ const n=keep.filter(x=>x.src).length;D.sleep=keep;save();draw();alert(d.list.length?`${n} imported sleep sessions.`:'No sleep found in Health Connect for the last 30 days.')}
 const local=t=>new Date(t-new Date(t).getTimezoneOffset()*6e4).toISOString().slice(0,16);
 let edit=0;
 V.sleep=()=>{const s=sleepScore(),all=(D.sleep||[]).slice().sort((a,b)=>b.a-a.a),e=all.find(x=>x.a==edit),days=[...Array(30)].map((_,i)=>night(day(Date.now()-(29-i)*24*H)).reduce((a,x)=>a+hrs(x),0)),week=days.slice(-7).filter(Boolean);
- return hdr('Sleep')+box(s?`<h2>${s.score}/100 · ${hm(s.h)}</h2>Goal ${goal()}h (${s.h>=goal()?'+':'−'}${hm(Math.abs(s.h-goal()))})<br><small>Consistency: ${s.con==null?'needs 3 nights':Math.round(s.con)+'/100'}. Manual data, no sleep stages.</small>`:'No sleep logged for today')+
+ return hdr('Sleep')+btn('⟳ Import from Health Connect','syncSleep()','w p')+box(s?`<h2>${s.score}/100 · ${hm(s.h)}</h2>Goal ${goal()}h (${s.h>=goal()?'+':'−'}${hm(Math.abs(s.h-goal()))})<br><small>Consistency: ${s.con==null?'needs 3 nights':Math.round(s.con)+'/100'}${s.cont==null?'. No stage data.':` · Continuity: ${Math.round(s.cont)}/100`}</small>`:'No sleep logged for today')+
  box(`<b>${e?'Edit':'Log'} sleep or nap</b><small>Bedtime</small><input class="w" type="datetime-local" id="sa" value="${local(e?e.a:Date.now()-8*H)}"><small>Wake-up</small><input class="w" type="datetime-local" id="sb" value="${local(e?e.b:Date.now())}"><input class="w" id="sn" placeholder="Note (optional)" value="${esc(e?.note||'')}">${btn('Save','saveSleep()','w p')}<small>Goal hours</small><input class="w" type="number" value="${goal()}" onchange="D.set.sleepGoal=+this.value||8;save();draw()">`)+
- `<h3>30 days · 7-day average ${week.length?hm(avg(week)):'-'}</h3>`+chart(days)+all.slice(0,30).map(x=>box(`<b>${day(x.b)}</b> · ${hm(hrs(x))}<br><small>${new Date(x.a).toLocaleTimeString([],{timeStyle:'short'})} to ${new Date(x.b).toLocaleTimeString([],{timeStyle:'short'})} ${esc(x.note)}</small><div class="r">${btn('Edit',`editSleep(${x.a})`)}${btn('Delete',`delSleep(${x.a})`)}</div>`)).join('')};
+ `<h3>30 days · 7-day average ${week.length?hm(avg(week)):'-'}</h3>`+chart(days)+all.slice(0,30).map(x=>box(`<b>${day(x.b)}</b> · ${hm(hrs(x))}<br><small>${new Date(x.a).toLocaleTimeString([],{timeStyle:'short'})} to ${new Date(x.b).toLocaleTimeString([],{timeStyle:'short'})} ${esc(x.note)}<br>${x.src?'Imported from '+esc(x.src):'Manual'}</small>${x.stages?stageBar(x):''}${x.src?'':`<div class="r">${btn('Edit',`editSleep(${x.a})`)}${btn('Delete',`delSleep(${x.a})`)}</div>`}`)).join('')};
 window.saveSleep=()=>{const a=+new Date($('sa').value),b=+new Date($('sb').value),rest=(D.sleep||[]).filter(x=>x.a!=edit);
  if(!(b>a)||b-a>20*H||b>Date.now()+6e4)return alert('Check the bedtime and wake-up time.');if(rest.some(x=>a<x.b&&b>x.a))return alert('This overlaps another sleep entry.');
  D.sleep=[...rest,{a,b,note:$('sn').value}];edit=0;save();draw()};
