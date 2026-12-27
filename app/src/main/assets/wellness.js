@@ -6,7 +6,7 @@ col=p=>p>=90?'#1f9d55':p>=75?'#2f80ed':p>=50?'#d9a400':p>=25?'#f2751a':'#e0384a'
 word=p=>p>=90?'Ready':p>=75?'Almost recovered':p>=50?'Recovering':p>=25?'Low recovery':'High fatigue';
 
 /* ---------- muscle recovery ---------- */
-const M={Chest:48,'Front delts':36,'Side delts':36,'Rear delts':36,Biceps:36,Triceps:36,Forearms:36,Abs:36,Traps:36,Lats:48,'Middle back':48,'Lower back':48,Glutes:48,Quads:48,Hamstrings:48,Adductors:48,Calves:36};
+const M={Chest:24,'Front delts':20,'Side delts':20,'Rear delts':20,Biceps:20,Triceps:20,Forearms:20,Abs:20,Traps:20,Lats:24,'Middle back':24,'Lower back':24,Glutes:24,Quads:24,Hamstrings:24,Adductors:24,Calves:20};
 const NAME={chest:'Chest',biceps:'Biceps',triceps:'Triceps',forearms:'Forearms',abdominals:'Abs',traps:'Traps',lats:'Lats','middle back':'Middle back','lower back':'Lower back',glutes:'Glutes',quadriceps:'Quads',hamstrings:'Hamstrings',adductors:'Adductors',calves:'Calves'};
 /* custom plan exercises that have no library entry */
 const FIX=[[/handstand|planche/i,['Front delts'],['Triceps','Abs','Forearms']],[/squeeze press/i,['Chest'],['Triceps']],[/pull-?up/i,['Lats'],['Biceps','Middle back']],[/support hold/i,['Triceps'],['Chest','Abs']],[/pistol/i,['Quads'],['Glutes','Hamstrings']],[/l-sit|leg lift|side plank/i,['Abs'],[]],[/romanian/i,['Hamstrings'],['Glutes','Lower back']],[/rear delt/i,['Rear delts'],['Middle back']],[/close-grip push/i,['Triceps'],['Chest','Front delts']],[/overhead triceps/i,['Triceps'],[]]];
@@ -109,5 +109,23 @@ const base=draw;draw=function(){base();const v=S.at(-1)[0],el=$('v');
   add('Recovery'+(D.history.length?` ${x.parts[1][2]}%`:''),'rec','M3 12h4l2-6 4 12 2-6h6');
   add('Sleep'+(s?` ${hm(s.h)}`:''),'sleep','M20 14A8 8 0 0110 4a8 8 0 1010 10z');
   add('Readiness'+(x.score==null?'':` ${x.score}`),'ready','M12 3a9 9 0 100 18 9 9 0 000-18M8 12l3 3 5-6')}};
+/* ---------- recovery time and time left ---------- */
+const span=h=>h>=24?`${h/24|0}d ${h%24}h`:`${h}h`;
+const times=(m,x)=>{if(!x.last)return 'Not trained yet';
+ const gone=(Date.now()-x.last)/H,total=Math.max(0,Math.round(gone+M[m]*Math.log2(x.f/1.2))),left=Math.max(0,Math.ceil(total-gone));
+ return `Recovery time: ${total?span(total):'light session, no wait'}<br>`+(left?`⏳ ${span(left)} left · ready ${new Date(Date.now()+left*H).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'})}`:'✅ Ready now')};
+/* summary ring, body map, then only the muscles that still need rest; ready ones become small chips */
+const ring=(p,size,c)=>`<div style="flex:none;width:${size}px;height:${size}px;border-radius:50%;background:conic-gradient(${c} ${p*3.6}deg,var(--l) 0);display:grid;place-items:center"><div style="width:${size-12}px;height:${size-12}px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-weight:800;font-size:${size/4.2}px">${p}%</div></div>`;
+V.rec=()=>{const all=Object.entries(recovery()),rest=all.filter(([,x])=>x.p<90).sort((a,b)=>a[1].p-b[1].p),ready=all.filter(([,x])=>x.p>=90),score=Math.round(avg(all.map(([,x])=>x.p)));
+ const next=rest.slice().sort((a,b)=>a[1].wait-b[1].wait)[0];
+ return hdr('Muscle recovery')+
+ `<div class="c" style="display:flex;gap:16px;align-items:center">${ring(score,96,col(score))}<div><b style="font-size:20px">${word(score)}</b><br><small>${ready.length} of ${all.length} muscles ready${next?`<br>Next: ${next[0]} in ${span(next[1].wait)}`:''}</small></div></div>`+
+ map(Object.fromEntries(all))+
+ `<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:8px 0;font-size:12px">${[[95,'Ready'],[80,'Almost'],[60,'Recovering'],[30,'Low'],[10,'Fatigued']].map(([p,n])=>`<span><span style="color:${col(p)}">●</span> ${n}</span>`).join('')}</div>`+
+ (rest.length?`<h3>Needs rest · ${rest.length}</h3>`+rest.map(([m,x])=>`<div class="c" onclick="go('muscle','${m}')" style="display:flex;gap:14px;align-items:center;border-left:5px solid ${col(x.p)}">${ring(x.p,62,col(x.p))}<div style="flex:1"><b style="font-size:17px">${m}</b><br><span style="color:${col(x.p)};font-size:13px;font-weight:700">${word(x.p)}</span><br><small>${times(m,x)}</small></div><span style="font-size:22px;color:var(--m)">›</span></div>`).join(''):'')+
+ `<h3>Ready to train · ${ready.length}</h3><div style="display:flex;flex-wrap:wrap;gap:8px">${ready.map(([m])=>`<span onclick="go('muscle','${m}')" style="padding:9px 14px;border-radius:20px;border:1px solid #1f9d55;background:#1f9d5518;font-size:14px;font-weight:600">✓ ${m}</span>`).join('')}</div><p><small>Estimates from your logged sets. “Ready” means 90%.</small></p>`};
+const detail=V.muscle;
+V.muscle=m=>detail(m).replace('<div class="c">',()=>box(times(m,recovery()[m]))+'<div class="c">');
+
 draw();
 })();
