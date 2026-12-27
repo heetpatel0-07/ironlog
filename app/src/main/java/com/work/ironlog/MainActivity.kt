@@ -35,6 +35,10 @@ class MainActivity : Activity() {
         }
     }
 
+    override fun onRequestPermissionsResult(code: Int, permissions: Array<out String>, results: IntArray) {
+        if (code == SleepSync.REQUEST) SleepSync.start(this, false)
+    }
+
     override fun onDestroy() {
         stopService(Intent(this, WorkoutService::class.java))
         current = null
@@ -91,6 +95,11 @@ class MainActivity : Activity() {
                     Toast.makeText(this@MainActivity, "Could not save image", Toast.LENGTH_SHORT).show()
                 }
             }
+        }
+
+        @JavascriptInterface
+        fun syncSleep() {
+            runOnUiThread { SleepSync.start(this@MainActivity, true) }
         }
 
         @JavascriptInterface
