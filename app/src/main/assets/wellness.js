@@ -127,5 +127,36 @@ V.rec=()=>{const all=Object.entries(recovery()),rest=all.filter(([,x])=>x.p<90).
 const detail=V.muscle;
 V.muscle=m=>detail(m).replace('<div class="c">',()=>box(times(m,recovery()[m]))+'<div class="c">');
 
+/* ---------- home and lock screen widgets (2×2 pictures) ---------- */
+const pic=new Image();pic.src=ANAT;
+function widgets(){if(!window.Android?.widget||!pic.complete)return;
+ const dark=D.set.dark,fg=dark?'#fff':'#111',dim='#8a8f98',track=dark?'#33363d':'#e8eaed',green='#1f9d55';
+ const c=document.createElement('canvas');c.width=c.height=400;const g=c.getContext('2d');
+ const text=(t,x,y,s,color=fg,align='left',max=360)=>{g.fillStyle=color;g.font=`bold ${s}px sans-serif`;g.textAlign=align;g.fillText(t,x,y,max)};
+ const box=(x,y,w,h,color,r=8)=>{g.fillStyle=color;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()};
+ const make=(name,title,paint)=>{g.clearRect(0,0,400,400);box(0,0,400,400,dark?'#17181c':'#fff',48);text(title,28,48,28,dim);paint();Android.widget(name,c.toDataURL('image/png').split(',')[1])};
+ const ring=(p,color,label)=>{g.lineWidth=30;g.lineCap='round';[[1,track],[p/100,color]].forEach(([f,s])=>{g.strokeStyle=s;g.beginPath();g.arc(200,215,125,-Math.PI/2,-Math.PI/2+f*Math.PI*2);g.stroke()});text(label,200,240,72,fg,'center')};
+ const body=paint=>{g.save();box(20,62,360,322,'#f8f9fb',24);g.clip();g.translate(48,68);g.scale(.353,.353);g.translate(-65,-55);g.drawImage(pic,0,0,997,991);g.globalAlpha=.6;
+  const fill=(d,m)=>{const color=paint(m);if(color){g.fillStyle=color;g.fill(new Path2D(d))}};
+  for(const [m,[k,back,both]] of Object.entries(PART)){const add=(list,mid)=>[].concat(list||[]).forEach(q=>{fill(curve(q),m);fill(curve(q,mid),m)});if(!back)add(AF[k],506);if(back||both)add(AB[k],1412)}
+  fill(curve(ABS),'Abs');g.restore()};
+ const r=recovery(),now=Date.now(),week=D.history.filter(w=>w.t>now-7*24*H),x=readiness(),s=sleepScore();
+ make('muscle','Muscle recovery',()=>body(m=>col(r[m].p)));
+ const done={};week.forEach(w=>w.ex.forEach(e=>Object.entries(muscles(e.n)).forEach(([m,k])=>done[m]=(done[m]||0)+k*e.sets.filter(v=>v.ok!==false).length)));
+ make('week','Trained this week',()=>body(m=>done[m]?(done[m]>=10?'#0b6b34':done[m]>=5?'#1f9d55':'#7ddc9f'):null));
+ make('calendar',new Date().toLocaleString([],{month:'long',year:'numeric'}),()=>{const d=new Date(),y=d.getFullYear(),mo=d.getMonth(),first=new Date(y,mo,1).getDay(),trained=new Set(D.history.map(w=>day(w.t)));
+  [...'SMTWTFS'].forEach((t,i)=>text(t,46+i*51,90,22,dim,'center'));
+  for(let n=1;n<=new Date(y,mo+1,0).getDate();n++){const p=first+n-1,cx=46+p%7*51,cy=128+(p/7|0)*48,hit=trained.has(day(new Date(y,mo,n)));if(hit||n==d.getDate())box(cx-21,cy-27,42,38,hit?green:track,12);text(n,cx,cy,22,hit?'#fff':fg,'center')}});
+ make('sleep','Sleep',()=>{text(s?hm(s.h):'No log today',28,120,56);text(s?`Score ${s.score}`:'Tap to add',28,156,26,dim);
+  for(let i=0;i<7;i++){const h=night(day(now-(6-i)*24*H)).reduce((a,v)=>a+hrs(v),0),px=Math.min(1,h/10)*180;box(30+i*50,364-Math.max(8,px),38,Math.max(8,px),h>=goal()?green:h?'#4f8cff':track)}});
+ make('stats','Last 7 days',()=>{const list=week.flatMap(w=>sets(w));[['Workouts',week.length],['Sets',list.length],['Volume kg',Math.round(list.reduce((a,v)=>a+(+v.kg||0)*(+v.reps||0),0))],['Minutes',week.reduce((a,w)=>a+(w.min||0),0)]].forEach(([n,v],i)=>{const px=28+i%2*180,py=145+(i/2|0)*155;text(v,px,py,64,fg,'left',165);text(n,px,py+36,24,dim)})});
+ if(V.rank)make('rank','Rank',()=>{const h=new DOMParser().parseFromString(V.rank(),'text/html'),hero=h.querySelector('.hero'),p=parseFloat(hero?.querySelector('.bar i')?.style.width)||0;
+  text(hero?.querySelector('h1')?.textContent||'-',200,180,56,fg,'center');text(hero?.querySelector('b')?.textContent||'',200,235,36,dim,'center');box(40,290,320,26,track,13);box(40,290,Math.max(26,3.2*p),26,'#ff4d5e',13)});
+ make('resting','Needs rest',()=>{const list=Object.entries(r).filter(([,v])=>v.p<90).sort((a,b)=>a[1].p-b[1].p).slice(0,4);if(!list.length)return text('All ready ✓',200,220,48,green,'center');
+  list.forEach(([m,v],i)=>{const py=105+i*76;text(m,28,py,30,fg,'left',200);text(`${v.p}%`,372,py,30,col(v.p),'right');text('ready '+new Date(now+v.wait*H).toLocaleString([],{weekday:'short',hour:'numeric'}),28,py+28,21,dim)})});
+ make('ready','Readiness',()=>{if(x.score==null)return text('No data yet',200,220,40,dim,'center');ring(x.score,col(x.score),x.score);text(level(x.score),200,385,28,dim,'center')})}
+let soon;const later=()=>{clearTimeout(soon);soon=setTimeout(widgets,1500)};
+const shown=draw;draw=function(){shown();later()};pic.onload=later;document.addEventListener('visibilitychange',later);
+
 draw();
 })();
