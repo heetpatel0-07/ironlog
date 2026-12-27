@@ -1,0 +1,91 @@
+/* Hold timer, muscle recovery, sleep log and daily readiness. All data lives in D, so backup includes it. */
+(()=>{
+const H=36e5,day=t=>new Date(t).toDateString(),avg=a=>a.reduce((x,y)=>x+y,0)/a.length,
+box=s=>`<div class="c">${s}</div>`,bar=(p,c)=>`<div style="height:8px;border-radius:8px;background:var(--s)"><div style="width:${p}%;height:8px;border-radius:8px;background:${c}"></div></div>`,
+col=p=>p>=90?'#1f9d55':p>=75?'#2f80ed':p>=50?'#d9a400':p>=25?'#f2751a':'#e0384a',
+word=p=>p>=90?'Ready':p>=75?'Almost recovered':p>=50?'Recovering':p>=25?'Low recovery':'High fatigue';
+
+/* ---------- muscle recovery ---------- */
+const M={Chest:48,'Front delts':36,'Side delts':36,'Rear delts':36,Biceps:36,Triceps:36,Forearms:36,Abs:36,Traps:36,Lats:48,'Middle back':48,'Lower back':48,Glutes:48,Quads:48,Hamstrings:48,Adductors:48,Calves:36};
+const NAME={chest:'Chest',biceps:'Biceps',triceps:'Triceps',forearms:'Forearms',abdominals:'Abs',traps:'Traps',lats:'Lats','middle back':'Middle back','lower back':'Lower back',glutes:'Glutes',quadriceps:'Quads',hamstrings:'Hamstrings',adductors:'Adductors',calves:'Calves'};
+/* custom plan exercises that have no library entry */
+const FIX=[[/handstand|planche/i,['Front delts'],['Triceps','Abs','Forearms']],[/squeeze press/i,['Chest'],['Triceps']],[/pull-?up/i,['Lats'],['Biceps','Middle back']],[/support hold/i,['Triceps'],['Chest','Abs']],[/pistol/i,['Quads'],['Glutes','Hamstrings']],[/l-sit|leg lift|side plank/i,['Abs'],[]],[/romanian/i,['Hamstrings'],['Glutes','Lower back']],[/rear delt/i,['Rear delts'],['Middle back']],[/close-grip push/i,['Triceps'],['Chest','Front delts']],[/overhead triceps/i,['Triceps'],[]]];
+function muscles(n){const f=!LIB.some(x=>x.name==n)&&FIX.find(x=>x[0].test(n)),o={};
+ const put=(m,w)=>{if(m=='shoulders')m=/rear|reverse/i.test(n)?'Rear delts':/lateral/i.test(n)?'Side delts':'Front delts';else m=NAME[m]||m;if(M[m])o[m]=Math.max(o[m]||0,w)};
+ if(/warm-?up/i.test(n))return o;
+ if(f){f[1].forEach(m=>put(m,1));f[2].forEach(m=>put(m,.5))}else{const x=info(n);x.primaryMuscles.forEach(m=>put(m,1));x.secondaryMuscles.forEach(m=>put(m,.5))}return o}
+/* fatigue in "hard sets": halves every half-life. 12 fresh sets = 0% recovered */
+function recovery(at=Date.now()){const r={};Object.keys(M).forEach(m=>r[m]={f:0,last:0,sets:0,ex:[]});
+ D.history.filter(w=>w.t<=at).sort((a,b)=>a.t-b.t).forEach(w=>w.ex.forEach(e=>{const sets=e.sets.filter(s=>s.ok!==false&&s.type!='W'),load=sets.reduce((a,s)=>a+(s.type=='F'?1.3:1),0);if(!load)return;
+  for(const [m,c] of Object.entries(muscles(e.n))){const x=r[m];if(x.last!=w.t){x.last=w.t;x.sets=0;x.ex=[]}x.sets+=sets.length;x.ex.push(e.n);x.f+=load*c*2**(-(at-w.t)/H/M[m])}}));
+ for(const m in r){const x=r[m];x.p=Math.round(100-Math.min(100,x.f/12*100));x.wait=x.p>=90?0:Math.ceil(M[m]*Math.log2(x.f/1.2))}return r}
+const PART={Chest:['chest',0],'Front delts':['shoulders',0],Biceps:['biceps',0],Forearms:['forearms',0],Quads:['quadriceps',0],Adductors:['adductors',0],Calves:['calves',0,1],Traps:['traps',1],'Rear delts':['shoulders',1],Lats:['lats',1],'Middle back':['middle back',1],'Lower back':['lower back',1],Triceps:['triceps',1],Glutes:['glutes',1],Hamstrings:['hamstrings',1]};
+function map(r){let s='';const add=(list,mid,m)=>[].concat(list||[]).forEach(q=>[curve(q),curve(q,mid)].forEach(d=>s+=`<path d="${d}" fill="${col(r[m].p)}" fill-opacity=".55" onclick="go('muscle','${m}')"/>`));
+ for(const [m,[k,back,both]] of Object.entries(PART)){if(!back)add(AF[k],506,m);if(back||both)add(AB[k],1412,m)}
+ s+=`<path d="${curve(ABS)}" fill="${col(r.Abs.p)}" fill-opacity=".55" onclick="go('muscle','Abs')"/>`;
+ return `<svg viewBox="65 55 830 875" style="width:100%;background:#f8f9fb;border-radius:14px"><image href="${ANAT}" width="997" height="991"/>${s}</svg>`}
+V.rec=()=>{const r=recovery();return hdr('Muscle recovery')+'<small>Estimates from your logged sets. Tap a muscle.</small>'+map(r)+Object.entries(r).map(([m,x])=>`<div class="c" onclick="go('muscle','${m}')"><b>${m}</b> · ${x.p}% · ${word(x.p)}${bar(x.p,col(x.p))}</div>`).join('')};
+V.muscle=m=>{const x=recovery()[m],s=D.sore?.[m];return hdr(m)+box(`<h2 style="color:${col(x.p)}">${x.p}% · ${word(x.p)}</h2>`+(x.last?`Last trained: ${day(x.last)}<br>${x.sets} sets: ${esc(uniq(x.ex).join(', '))}<br>${x.wait?`About ${x.wait} h to 90%`:'At or above 90%'}`:'No logged sets yet'))+
+ '<h3>Past 7 days</h3>'+chart([6,5,4,3,2,1,0].map(d=>recovery(Date.now()-d*24*H)[m].p))+`<h3>Soreness today</h3><div class="r">${['None','Mild','Medium','Severe'].map((l,i)=>btn(l,`setSore('${m}',${i})`,s&&day(s.t)==day(Date.now())&&s.v==i?'p':'')).join('')}</div>`};
+window.setSore=(m,v)=>{(D.sore=D.sore||{})[m]={v,t:Date.now()};save();draw()};
+
+/* ---------- sleep (manual log) ---------- */
+const goal=()=>D.set.sleepGoal||8,hrs=s=>(s.b-s.a)/H,hm=h=>`${Math.floor(h)}h ${Math.round(h%1*60)%60}m`;
+const night=d=>(D.sleep||[]).filter(s=>day(s.b)==d);
+function sleepScore(t=Date.now()){const n=night(day(t));if(!n.length)return null;const h=n.reduce((a,s)=>a+hrs(s),0),dur=Math.min(1,h/goal())*100;
+ /* bedtime spread of the main sleeps in the last 7 days, measured from noon so midnight does not wrap */
+ const beds=[0,1,2,3,4,5,6].map(i=>night(day(t-i*24*H)).sort((a,b)=>hrs(b)-hrs(a))[0]).filter(Boolean).map(s=>{const d=new Date(s.a);return((d.getHours()+12)%24)+d.getMinutes()/60});
+ const con=beds.length>2?Math.max(0,100-avg(beds.map(b=>Math.abs(b-avg(beds))))*40):null;
+ return{h,con,score:Math.round(con==null?dur:(dur*50+con*25)/75)}}
+const local=t=>new Date(t-new Date(t).getTimezoneOffset()*6e4).toISOString().slice(0,16);
+let edit=0;
+V.sleep=()=>{const s=sleepScore(),all=(D.sleep||[]).slice().sort((a,b)=>b.a-a.a),e=all.find(x=>x.a==edit),days=[...Array(30)].map((_,i)=>night(day(Date.now()-(29-i)*24*H)).reduce((a,x)=>a+hrs(x),0)),week=days.slice(-7).filter(Boolean);
+ return hdr('Sleep')+box(s?`<h2>${s.score}/100 · ${hm(s.h)}</h2>Goal ${goal()}h (${s.h>=goal()?'+':'−'}${hm(Math.abs(s.h-goal()))})<br><small>Consistency: ${s.con==null?'needs 3 nights':Math.round(s.con)+'/100'}. Manual data, no sleep stages.</small>`:'No sleep logged for today')+
+ box(`<b>${e?'Edit':'Log'} sleep or nap</b><small>Bedtime</small><input class="w" type="datetime-local" id="sa" value="${local(e?e.a:Date.now()-8*H)}"><small>Wake-up</small><input class="w" type="datetime-local" id="sb" value="${local(e?e.b:Date.now())}"><input class="w" id="sn" placeholder="Note (optional)" value="${esc(e?.note||'')}">${btn('Save','saveSleep()','w p')}<small>Goal hours</small><input class="w" type="number" value="${goal()}" onchange="D.set.sleepGoal=+this.value||8;save();draw()">`)+
+ `<h3>30 days · 7-day average ${week.length?hm(avg(week)):'-'}</h3>`+chart(days)+all.slice(0,30).map(x=>box(`<b>${day(x.b)}</b> · ${hm(hrs(x))}<br><small>${new Date(x.a).toLocaleTimeString([],{timeStyle:'short'})} to ${new Date(x.b).toLocaleTimeString([],{timeStyle:'short'})} ${esc(x.note)}</small><div class="r">${btn('Edit',`editSleep(${x.a})`)}${btn('Delete',`delSleep(${x.a})`)}</div>`)).join('')};
+window.saveSleep=()=>{const a=+new Date($('sa').value),b=+new Date($('sb').value),rest=(D.sleep||[]).filter(x=>x.a!=edit);
+ if(!(b>a)||b-a>20*H||b>Date.now()+6e4)return alert('Check the bedtime and wake-up time.');if(rest.some(x=>a<x.b&&b>x.a))return alert('This overlaps another sleep entry.');
+ D.sleep=[...rest,{a,b,note:$('sn').value}];edit=0;save();draw()};
+window.editSleep=a=>{edit=a;draw();scrollTo(0,0)};
+window.delSleep=a=>{if(confirm('Delete this entry?')){D.sleep=D.sleep.filter(x=>x.a!=a);save();draw()}};
+
+/* ---------- readiness ---------- */
+function readiness(){const r=recovery(),s=sleepScore(),now=Date.now(),parts=[];
+ const count=(from,to)=>D.history.filter(w=>w.t>=now-from*24*H&&w.t<now-to*24*H).reduce((a,w)=>a+sets(w).length,0);
+ const old=D.history.length?Math.min(3,Math.ceil(((now-Math.min(...D.history.map(w=>w.t)))/H/24-7)/7)):0,base=old>0?count(7+old*7,7)/old:0;
+ const c=D.energy&&day(D.energy.t)==day(now)?D.energy.v:null;
+ parts.push(['Sleep',40,s&&s.score],['Muscle recovery',35,D.history.length?Math.round(avg(Object.values(r).map(x=>x.p))):null],
+  ['Training load',15,base?Math.round(Math.max(0,100-Math.max(0,count(7,0)/base-1)*100)):null],['Energy',10,c&&c*20]);
+ const have=parts.filter(p=>p[2]!=null),score=have.length?Math.round(have.reduce((a,p)=>a+p[1]*p[2],0)/have.reduce((a,p)=>a+p[1],0)):null;
+ const groups={Chest:['Chest'],Back:['Lats','Middle back'],Shoulders:['Front delts','Side delts','Rear delts'],Legs:['Quads','Hamstrings','Glutes']};
+ const best=Object.entries(groups).map(([g,l])=>[g,Math.round(avg(l.map(m=>r[m].p)))]).sort((a,b)=>b[1]-a[1]);
+ return{parts,score,best,r}}
+const level=n=>n>=90?'Excellent':n>=75?'Good':n>=60?'Moderate':n>=40?'Low':'Very low';
+V.ready=()=>{const x=readiness();return hdr('Daily readiness')+box(x.score==null?'Log a workout, sleep or energy to get a score':`<h2>${x.score}/100 · ${level(x.score)}</h2>`+x.parts.map(([n,,v])=>`${n}: ${v==null?'<small>no data yet</small>':v+'/100'+bar(v,col(v))}`).join('<br>'))+
+ `<h3>Energy today</h3><div class="r">${[1,2,3,4,5].map(n=>btn(n,`setEnergy(${n})`,D.energy?.v==n&&day(D.energy.t)==day(Date.now())?'p':'')).join('')}</div>`+
+ (D.history.length?'<h3>Most recovered</h3>'+box(x.best.map(([g,p])=>`${g}: ${p}%`).join('<br>')):'')+'<small>A wellness estimate, not medical advice. Train what you choose.</small>'};
+window.setEnergy=v=>{D.energy={v,t:Date.now()};save();draw()};
+
+/* ---------- hold timer ---------- */
+let run;
+window.holdStart=(i,j)=>{const e=D.now.ex[i],t=D.now.target?.[e.n]||'',nums=(t.split('×')[1]||'').match(/\d+/g),want=+e.sets[j].reps>1?+e.sets[j].reps:nums?nums.at(-1)*(/min/.test(t)?60:1):30,sides=/each side/.test(t)?2:1;
+ let side=1,start=Date.now()+5000;const o=document.createElement('div');o.id='win';
+ o.innerHTML=`<h2>${esc(e.n)}</h2><small></small><b style="font-size:72px"></b><button class="p">Stop and save</button><button>Cancel</button>`;document.body.append(o);
+ const [label,num]=[o.querySelector('small'),o.querySelector('b')],[stop,cancel]=o.querySelectorAll('button');
+ const close=()=>{clearInterval(run);o.remove()};
+ const done=sec=>{close();const s=e.sets[j];s.reps=String(sec);s.kg='';if(!s.ok)tick(i,j);else{save();draw()}};
+ const step=()=>{const el=(Date.now()-start)/1000;label.textContent=(el<0?'Get ready':'Hold')+(sides>1?` · side ${side} of 2`:'');num.textContent=Math.ceil(el<0?-el:Math.max(0,want-el));
+  if(el>=want){navigator.vibrate?.([300,100,300]);if(side<sides){side++;start=Date.now()+5000}else done(want)}};
+ stop.onclick=()=>{const el=Math.round((Date.now()-start)/1000);el>0?done(Math.min(el,want)):close()};cancel.onclick=close;run=setInterval(step,200);step()};
+const timed=n=>!isCardio(n)&&(/sec|min/.test(D.now.target?.[n]||'')||/hold|plank|l-sit|planche lean|warm-?up/i.test(n));
+
+/* ---------- screen hooks ---------- */
+const base=draw;draw=function(){base();const v=S.at(-1)[0],el=$('v');
+ if(v=='log'&&D.now){const inputs=[...el.querySelectorAll('input[type=number]')];let k=0;
+  D.now.ex.forEach((e,i)=>e.sets.forEach((s,j)=>{const kg=inputs[k++],reps=inputs[k++];if(!reps||!timed(e.n))return;
+   const head=!j&&kg.parentNode.previousElementSibling;if(head)[...head.children].forEach(c=>{if(c.textContent=='REPS')c.textContent='SEC';if(/^(KG|LB)$/i.test(c.textContent))c.textContent='TIMER'});
+   reps.placeholder='sec';const b=document.createElement('button');b.textContent='▶ Start';b.className=kg.className;b.onclick=()=>holdStart(i,j);kg.replaceWith(b)}))}
+ if(v=='me'){const x=readiness(),s=sleepScore(),d=document.createElement('div');d.className='tiles';
+  [['ready','Readiness',x.score==null?'No data':x.score+'/100'],['rec','Recovery',D.history.length?x.parts[1][2]+'%':'No data'],['sleep','Sleep',s?hm(s.h):'Log sleep']].forEach(([to,n,val])=>{const b=document.createElement('button');b.innerHTML=`<span><small>${n}</small><br><b>${val}</b></span>`;b.onclick=()=>go(to);d.append(b)});el.prepend(d)}};
+draw();
+})();
