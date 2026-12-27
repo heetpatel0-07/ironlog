@@ -100,7 +100,14 @@ const base=draw;draw=function(){base();const v=S.at(-1)[0],el=$('v');
   D.now.ex.forEach((e,i)=>e.sets.forEach((s,j)=>{const kg=inputs[k++],reps=inputs[k++];if(!reps||!timed(e.n))return;
    const head=!j&&kg.parentNode.previousElementSibling;if(head)[...head.children].forEach(c=>{if(c.textContent=='REPS')c.textContent='SEC';if(/^(KG|LB)$/i.test(c.textContent))c.textContent='TIMER'});
    reps.placeholder='sec';const b=document.createElement('button');b.textContent='▶ Start';b.className=kg.className;b.onclick=()=>holdStart(i,j);kg.replaceWith(b)}))}
- if(v=='me'){const x=readiness(),s=sleepScore(),d=document.createElement('div');d.className='tiles';
-  [['ready','Readiness',x.score==null?'No data':x.score+'/100'],['rec','Recovery',D.history.length?x.parts[1][2]+'%':'No data'],['sleep','Sleep',s?hm(s.h):'Log sleep']].forEach(([to,n,val])=>{const b=document.createElement('button');b.innerHTML=`<span><small>${n}</small><br><b>${val}</b></span>`;b.onclick=()=>go(to);d.append(b)});el.prepend(d)}};
+ /* the Profile tab is the "prof" view: add the three screens to its Dashboard grid */
+ const grid=v=='prof'&&el.querySelector('.tiles');
+ if(grid){const x=readiness(),s=sleepScore();
+  /* copy an existing tile so size, icon and colours match */
+  const add=(label,to,path)=>{const t=grid.firstElementChild.cloneNode(true);t.setAttribute('onclick',`go('${to}')`);t.querySelector('path').setAttribute('d',path);
+   [...t.childNodes].filter(c=>c.nodeName.toLowerCase()!='svg').forEach(c=>c.remove());t.append(label);grid.append(t)};
+  add('Recovery'+(D.history.length?` ${x.parts[1][2]}%`:''),'rec','M3 12h4l2-6 4 12 2-6h6');
+  add('Sleep'+(s?` ${hm(s.h)}`:''),'sleep','M20 14A8 8 0 0110 4a8 8 0 1010 10z');
+  add('Readiness'+(x.score==null?'':` ${x.score}`),'ready','M12 3a9 9 0 100 18 9 9 0 000-18M8 12l3 3 5-6')}};
 draw();
 })();
