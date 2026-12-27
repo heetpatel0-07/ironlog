@@ -120,10 +120,10 @@ ACH.forEach(a=>a[4]='Starter');
 V.badges=()=>{const g={};ACH.forEach((a,i)=>(g[a[4]]=g[a[4]]||[]).push([a,i,Math.min(a[2](),a[3])]));
  return hdr('Achievements')+`<div class="c"><b>${earned().length} / ${ACH.length}</b> unlocked<div class="goal" style="width:${earned().length/ACH.length*100}%"></div></div>`
  +Object.entries(g).map(([name,l])=>`<h3>${name} · ${l.filter(([a,,v])=>v>=a[3]).length}/${l.length}</h3><div class="badges">${l.map(([a,i,v])=>`<div><div class="${v<a[3]?'lock':''}">${badge(i)}</div><b>${a[0]}</b><br><small>${a[1]}<br>${Math.round(v)}/${a[3]}</small></div>`).join('')}</div>`).join('')};
-/* one popup per batch, not dozens in a row */
+/* one popup that shows every achievement unlocked in the batch */
 celebrate=function(){if($('win'))return;const fresh=earned().filter(x=>!D.got.includes(x));if(!fresh.length)return;D.got.push(...fresh);save();
- const i=ACH.findIndex(a=>a[0]==fresh.at(-1)),o=document.createElement('div');o.id='win';
- o.innerHTML=`<small style="color:#fbbf24">ACHIEVEMENT UNLOCKED</small>${badge(i)}<h2>${ACH[i][0]}</h2><div>${ACH[i][1]}</div>${fresh.length>1?`<small>+${fresh.length-1} more in Badges</small>`:''}<button class="p">Awesome!</button>`;
+ const o=document.createElement('div');o.id='win';
+ o.innerHTML=`<small style="color:#fbbf24">${fresh.length>1?fresh.length+' ACHIEVEMENTS':'ACHIEVEMENT'} UNLOCKED</small><div style="overflow-y:auto;max-height:65vh;min-height:0">${fresh.map(n=>{const i=ACH.findIndex(a=>a[0]==n);return `<div style="margin:12px 0">${badge(i)}<h2>${n}</h2><div>${ACH[i][1]}</div></div>`}).join('')}</div><button class="p">Awesome!</button>`;
  o.querySelector('button').onclick=()=>o.remove();document.body.append(o)};
 if(!D.ach2){D.got=[...new Set([...(D.got||[]),...earned()])];D.ach2=1;save()}
 
