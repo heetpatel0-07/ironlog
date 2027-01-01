@@ -53,10 +53,13 @@
       return { total: 0, exercises: [] };
     }
 
-    const durationMin = Math.max(
-      1,
-      +w.min || Math.round((Date.now() - w.t) / 60000)
-    );
+    // Clock time is limited by the work actually logged, so a timer
+    // left running can't add calories.
+    const cardio = valid.reduce((n, x) => n + Math.max(0, +x.s.min || 0), 0);
+    const strength = valid.filter(x => !(+x.s.min > 0)).length;
+    const elapsed = +w.min || (Date.now() - w.t) / 60000;
+    const durationMin = Math.max(1, Math.round(cardio +
+      Math.min(strength * 3.5, Math.max(strength * 1.5, elapsed - cardio))));
 
     const totalReps = valid.reduce(
       (n, x) => n + Math.max(0, +x.s.reps || 0),
@@ -303,8 +306,8 @@
       cal.className = 'c';
 
       cal.innerHTML = `
-        <b>🔥 Estimated calories · 7 days</b>
-        <div style="font-size:28px;margin:8px 0">
+        <b>Estimated calories, last 7 days</b>
+        <div class="kcal" data-n="${Math.round(kcal)}">
           ${Math.round(kcal)} kcal
         </div>
         <small>
@@ -342,7 +345,7 @@
 
               <small>
                 Estimated using ${w.weightKg || 0} kg body weight
-                and ${w.min || 0} min of resistance training.
+                and ${w.activeMin || w.min || 0} active minutes.
                 Not a measured value.
               </small>
             </div>
@@ -376,14 +379,37 @@
 
     w.weightKg = weight;
     w.calories = estimate.total;
-    w.calorieMethod = 'MET estimate';
+    w.calorieMethod = 'MET v2';
+    w.activeMin = estimate.durationMin;
 
     w.ex.forEach((e, i) => {
       e.calories = estimate.exercises[i] || 0;
     });
 
     oldFinish();
+
+    // A duration over 4 hours means the workout was left open.
+    if (D.now !== w && w.min > 240) {
+      w.min = w.activeMin;
+      save();
+    }
   };
+
+  // Repair workouts saved with the old clock-time formula (old values kept).
+  let fixed = false;
+  D.history.forEach(w => {
+    if (w.calorieMethod !== 'MET estimate' || !w.weightKg) return;
+    const est = estimateWorkout(w, w.weightKg);
+    w.oldCalories = w.calories;
+    w.oldMin = w.min;
+    w.calories = est.total;
+    w.activeMin = est.durationMin;
+    w.calorieMethod = 'MET v2';
+    if (w.min > 240) w.min = est.durationMin;
+    w.ex.forEach((e, i) => { e.calories = est.exercises[i] || 0; });
+    fixed = true;
+  });
+  if (fixed) save();
 
   // Live workout screen.
   const originalLog = V.log;
